@@ -140,6 +140,25 @@
       "readme": "# CSC Back-to-School: Rishik Rontala's entry\n\n🚧 **In progress.** This repository is being built for **[CSC Back-to-School Hackathon](https://csc-back-to-school.devpost.com/)**, deadline **Mon Oct 5, 2026 · 3:00 AM EDT**.\n\nThe finished project, live demo and video links will replace this page. Live site (once deployed): https://rishikrrontala-bot.github.io/csc-back-to-school/\n\nBuilt by **Rishik Rontala**.\n"
     },
     {
+      "name": "DocMin",
+      "url": "https://github.com/rishikrrontala-bot/DocMin",
+      "description": "Tuck your Mac's menu bar icons away behind one click. Works on the new macOS menu bar.",
+      "homepage": null,
+      "has_pages": false,
+      "pages_url": null,
+      "default_branch": "main",
+      "archived": false,
+      "created_at": "2026-11-24T17:27:46Z",
+      "topics": [],
+      "language": "Swift",
+      "languages": {
+        "Swift": 20046,
+        "Shell": 1224
+      },
+      "license": "MIT",
+      "readme": "# DocMin\n\nA tiny, free menu bar tidier for macOS. One click tucks every menu bar icon away behind a single button, and another click brings them back.\n\n```\nbefore   ✕  ☾  ◎  ✳  ▭  ▮▯  ᯤ  ⊜  Tue 9:41\nafter                       (•••)  ⊜  Tue 9:41\n```\n\nNo accounts, no tracking, no network access. About 500 lines of Swift you can read in one sitting.\n\n## Features\n\n- **One-click collapse.** Click the DocMin icon to hide or show your menu bar icons.\n- **Global shortcut:** ⌃⌥⌘M toggles from anywhere.\n- **Auto-hide.** Icons tuck themselves away again after 5, 10, 30 or 60 seconds, or never. It waits while your pointer is on the menu bar or a menu is open.\n- **Choose what stays visible.** Anything to the left of the thin `│` divider hides. ⌘-drag an icon to the right of it to keep it showing.\n- **Four icon styles:** Capsule (default), Dots, Dot and Arrow.\n\n  ![Icon styles: collapsed and expanded, light and dark](docs/icon-styles.png)\n\n- **Launch at Login**, from the right-click menu.\n- **Works on the new macOS menu bar.** The rewritten menu bar in recent macOS ignores the trick older menu bar hiders rely on. DocMin detects which menu bar it's on and uses the right method.\n\n## Install\n\n### Download\n\n1. Get `DocMin.zip` from the [latest release](../../releases/latest), unzip it, and move **DocMin.app** to **Applications**.\n2. DocMin isn't notarized by Apple, so the first launch is blocked. Either right-click DocMin.app → **Open** → **Open**, or run:\n   ```bash\n   xattr -dr com.apple.quarantine /Applications/DocMin.app\n   ```\n3. Open DocMin. Your icons collapse right away. Right-click the DocMin icon for options.\n\n### Build from source\n\nNeeds the Xcode Command Line Tools (`xcode-select --install`). No Xcode project, no dependencies.\n\n```bash\ngit clone https://github.com/rishikrrontala-bot/DocMin.git\ncd DocMin\n./build.sh install   # builds a universal app, copies it to /Applications and launches it\n```\n\n`./build.sh` builds without installing, and `./build.sh zip` makes `DocMin.zip` for a release.\n\n## Using it\n\n| Do this | To |\n| --- | --- |\n| Click the DocMin icon | Hide or show icons |\n| ⌃⌥⌘M | Same, from anywhere |\n| Right-click (or ⌥-click) the icon | Auto-hide, icon style, Launch at Login, Reset Layout, Quit |\n| Hold ⌘ and drag any menu bar icon across the `│` | Choose which icons hide |\n| Open DocMin.app again while it's running | Toggle |\n\nTo keep an icon such as the battery visible, show your icons, hold ⌘, and drag it so it sits between the `│` divider and the DocMin icon.\n\nIf the DocMin icon or divider ends up somewhere odd, choose **Reset Layout** from the right-click menu.\n\nYou can also switch Launch at Login from Terminal:\n\n```bash\nopen -a DocMin --args --launch-at-login on    # or off\n```\n\n## How it works\n\nDocMin adds two menu bar items: the DocMin icon, and a thin divider to its left. To collapse, it makes the divider very wide so nothing to its left fits in the menu bar.\n\n- **Classic menu bar (macOS 13–15):** the divider stretches to 10,000pt and pushes everything to its left off-screen. This is the same trick Hidden Bar and Ice use.\n- **New menu bar (where `MenuBarAgent` draws all icons):** an item wider than the whole menu bar area gets ignored, so that trick does nothing. DocMin instead sizes the divider to fit inside the area right of the notch but not in the space that's left. macOS then hides the divider and everything to its left, without adding its own `»` overflow button.\n\nAll of it lives in [`Sources/MenuBarCollapser.swift`](Sources/MenuBarCollapser.swift).\n\n## Status\n\n- Tested on macOS 27.2 on a MacBook with a notch.\n- Not yet tested on external displays without a notch, on macOS 13–15, or on Intel Macs (the build is universal). Bug reports and pull requests are welcome.\n- Builds are ad-hoc signed, not notarized.\n\n## License\n\n[MIT](LICENSE)\n"
+    },
+    {
       "name": "dsh-hacks-v2",
       "url": "https://github.com/rishikrrontala-bot/dsh-hacks-v2",
       "description": "🚧 Rishik Rontala's entry for DSH Hacks V2 ($100k+ in prizes!) (in progress, due Sun Nov 8, 2026 · 2:45 AM EST)",
