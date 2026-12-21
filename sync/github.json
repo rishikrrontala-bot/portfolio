@@ -365,6 +365,22 @@
       "readme": "# InnovArt 2027: Rishik Rontala's entry\n\n🚧 **In progress.** This repository is being built for **[InnovArt 2027: Art and Technology Hack Day](https://innovart2027.devpost.com/)**, deadline **Sat Jan 2, 2027 · 12:00 PM EST**.\n\nThe finished project, live demo and video links will replace this page. Live site (once deployed): https://rishikrrontala-bot.github.io/innovart2027/\n\nBuilt by **Rishik Rontala**.\n"
     },
     {
+      "name": "Jarvis-Deck",
+      "url": "https://github.com/rishikrrontala-bot/Jarvis-Deck",
+      "description": null,
+      "homepage": null,
+      "has_pages": false,
+      "pages_url": null,
+      "default_branch": "main",
+      "archived": false,
+      "created_at": "2026-12-15T23:08:58Z",
+      "topics": [],
+      "language": null,
+      "languages": {},
+      "license": null,
+      "readme": "# Jarvis-Deck"
+    },
+    {
       "name": "leaseleak",
       "url": "https://github.com/rishikrrontala-bot/leaseleak",
       "description": "Drop your rent roll. See the rent you're leaving on the table — HUD FMR + Zillow ZORI benchmarks, lease timing, renewal letters. VentureFix 2026.",
