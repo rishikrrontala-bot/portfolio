@@ -6,6 +6,7 @@ import { useSmoothScroll, useViewportUnit, scrollTo } from './lib/hooks';
 import { Artwork } from './lib/artwork';
 import Preloader from './components/Preloader';
 import Nav from './components/Nav';
+import InkCursor from './components/InkCursor';
 import { Grain } from './components/Atmosphere';
 import Home from './pages/Home';
 import Project from './pages/Project';
@@ -40,6 +41,7 @@ export default function App() {
   return (
     <Artwork.Provider value={art}>
       <Grain />
+      <InkCursor />
       {entered && <Nav />}
       <div style={{ display: 'contents' }} inert={!entered || undefined} id="page-content">
         <AnimatePresence mode="wait" initial={false}>

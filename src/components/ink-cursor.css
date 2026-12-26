@@ -1,0 +1,113 @@
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html.has-ink-cursor body,
+  html.has-ink-cursor body *,
+  html.has-ink-cursor .plane-window:active {
+    cursor: none !important;
+  }
+}
+.ink-cursor,
+.ink-cursor * {
+  pointer-events: none !important;
+  user-select: none;
+}
+.ink-cursor {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  z-index: 10010;
+  will-change: transform;
+  --accent: #ff6435;
+  --ease: cubic-bezier(0.17, 0.82, 0.2, 1);
+}
+.ink-coil,
+.ink-coil svg,
+.ink-pin,
+.ink-disc {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.ink-coil svg {
+  width: 44px;
+  height: 44px;
+  top: -22px;
+  left: -22px;
+  stroke: var(--accent);
+  stroke-width: 0.8;
+  opacity: 0.88;
+  transition:
+    transform 230ms var(--ease),
+    scale 130ms ease-out;
+}
+.ink-pin {
+  width: 8px;
+  height: 8px;
+  left: -4px;
+  top: -4px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 1px solid #24150e;
+  box-shadow: 0 0 0 1px #fff8ecdb;
+  transition: transform 140ms ease-out;
+}
+.ink-disc {
+  left: -28px;
+  top: -28px;
+  border-radius: 50%;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  background: #ff7948;
+  color: var(--ink);
+  transform: scale(0.3);
+  opacity: 0;
+  transition:
+    transform 200ms var(--ease),
+    opacity 110ms ease-out,
+    scale 130ms ease-out;
+}
+.ink-disc span {
+  font:
+    500 11px 'JetBrains Mono',
+    monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.ink-disc svg {
+  width: 26px;
+  height: 26px;
+  display: none;
+}
+.ink-cursor[data-mode='link'] .ink-coil svg {
+  transform: rotate(50deg) scale(1.45);
+  stroke-width: 0.65;
+}
+.ink-cursor[data-mode='link'] .ink-pin {
+  transform: scale(1.22);
+}
+.ink-cursor:is([data-mode='view'], [data-mode='pan']) .ink-disc {
+  opacity: 1;
+  transform: scale(1);
+}
+.ink-cursor:is([data-mode='view'], [data-mode='pan']) .ink-coil svg {
+  transform: rotate(65deg) scale(2);
+  stroke-width: 0.6;
+}
+.ink-cursor[data-mode='pan'] .ink-disc svg {
+  display: block;
+}
+.ink-cursor[data-mode='pan'] .ink-disc span {
+  display: none;
+}
+.ink-cursor[data-pressed] .ink-coil svg {
+  scale: 0.75;
+  transition-duration: 110ms;
+}
+.ink-cursor[data-pressed] .ink-disc {
+  scale: 0.8;
+}
+dialog .ink-cursor[data-mode='link'] .ink-coil svg {
+  stroke: #ffedcc;
+}

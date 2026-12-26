@@ -74,8 +74,12 @@ console.log('\n── reduced motion ──');
   const hero = await page.locator('h1').first().boundingBox();
   check(hero && hero.height > 50, 'hero headline rendered', 'hero headline missing');
 
-  const cursorCount = await page.locator('div.fixed.z-\\[9999\\].rounded-full').count();
-  check(cursorCount === 0, 'custom cursor disabled', 'custom cursor still active');
+  await page.mouse.move(340, 215);
+  check(
+    (await page.locator('.ink-cursor, .has-ink-cursor').count()) === 0,
+    'native pointer under reduced motion',
+    'custom cursor still active',
+  );
 
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.waitForTimeout(900);

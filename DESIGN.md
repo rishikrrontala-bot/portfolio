@@ -14,6 +14,10 @@ The gate responds as soon as it appears. A click opens the center. Holding for 8
 
 The menu lets the drawing turn as focus moves. A fixed preview gives the work index a stable point of comparison. A contact sheet shows several covers at once. Atlas places project images beside brief descriptions and wraps at its edges. Project links carry stable IDs so visitors can return to the same scroll position and keyboard target.
 
+## Pointer
+
+A small orange dot marks the mouse position. Seven elliptical strokes turn with distance traveled and settle around it. The curves widen on links, frame a View label over project artwork and surround four directions when a visitor drags the Atlas. The native pointer takes over for typing, the curtain slider, paused artwork, forced colors and reduced motion. Touch gestures work independently.
+
 ## The work supplies the interaction
 
 - In BLACKOUT the visitor moves the curtain. Exposed or obstructed seats carry a cross, a ray and a written count. On the case page a reversible comparison keeps the viewpoint at A1.

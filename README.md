@@ -24,6 +24,7 @@ npm run build
 npm run build:single
 npx playwright install chromium
 node scripts/journey.mjs
+node scripts/cursor.mjs
 npm run preview
 ```
 
@@ -38,6 +39,7 @@ The browser scripts expect Chromium. Set `CHROMIUM_PATH` to use an existing exec
 
 - Unit tests cover the project catalog, repository coverage, the Atlas layout, the curtain model and the Earshot message format.
 - The journey script defaults to the single-file build with the network disabled. It opens each project, decodes its image, compares its links with the catalog and returns to the same entry. It also checks keyboard focus, the two small demos, direct links, narrow headings, a missing canvas and an image failure.
+- The cursor script checks the pointer over the entry screen, modal menu, previews and Atlas. It also exercises native input, keyboard, touch, forced colors and reduced motion.
 - The verification script checks contrast pairs, keyboard use, the held entry gesture, reduced motion, headings, filters, Atlas coverage and overflow. Screenshots go to `shots/`.
 
 ## Edit the site
