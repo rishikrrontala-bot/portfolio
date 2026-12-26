@@ -1,13 +1,26 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+@font-face {
+  font-family: Archivo;
+  src: url(./assets/fonts/archivo.woff2) format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url(./assets/fonts/mono.woff2) format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
 
 @layer base {
   :root {
     --bone: #f4f1ea;
     --bone-deep: #e9e5da;
     --ink: #100f0d;
-    --ash: #736d63;
+    --ash: #59534b;
     --terra: #da532c;
     --gutter: clamp(20px, 4.5vw, 72px);
     --vh: 1vh;
@@ -146,29 +159,13 @@
 
   .grain {
     position: fixed;
-    inset: -120%;
+    inset: 0;
     z-index: 9998;
     pointer-events: none;
-    opacity: 0.34;
+    opacity: 0.2;
     mix-blend-mode: multiply;
     background-image: var(--grain-url);
     background-size: 180px 180px;
-    animation: grainshift 0.7s steps(3) infinite;
-  }
-
-  @keyframes grainshift {
-    0% {
-      transform: translate3d(0, 0, 0);
-    }
-    33% {
-      transform: translate3d(-6%, 3%, 0);
-    }
-    66% {
-      transform: translate3d(4%, -5%, 0);
-    }
-    100% {
-      transform: translate3d(0, 0, 0);
-    }
   }
 
   .vignette {
@@ -207,10 +204,4 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
-}
-
-/* Hide the OS cursor only where the custom one is actually running. */
-html.has-custom-cursor,
-html.has-custom-cursor * {
-  cursor: none !important;
 }

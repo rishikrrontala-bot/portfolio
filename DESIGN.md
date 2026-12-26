@@ -1,0 +1,25 @@
+# The line through the portfolio
+
+The first visitor might be looking for one project by name. Another might be deciding whether to read past the first screen. The opening gives the first visitor a direct path to the index and gives the second a drawing to wind up.
+
+## What survived the comparison
+
+[The original portfolio](https://github.com/rishikrrontala-bot/portfolio/tree/8ee6becf89a29bdbd45e2227bcf75f06d88876a1) put the two-line name across the width of a seeded flow field. We compared two openings on desktop and phone with the same copy, title and work action. Centering the name over a stage capture introduced BLACKOUT early. It also reduced the name to a caption for one project and put the theater controls behind the text on a phone. On the light background, the surname could stretch across the frame again. The theater gets its own working scene immediately below.
+
+[Unseen Studio](https://unseen.co/) informed the choice to carry one shape between the entrance and the main page, keep controls near the edges, and let visitors see the result of an action. The artwork here comes from original curves, the existing field and Rishik's projects.
+
+## Opening and return
+
+The gate responds as soon as it appears. A click opens the center. Holding for 860 ms first tightens the curves. The label recedes, the strands turn and enlarge, and a circular mask exposes the name as it rises. On a phone the drawing sits above the name. The opening stays out of project links and history navigation. Reduced motion uses a still drawing and direct entry. The controls work even if the canvas is unavailable.
+
+The menu lets the drawing turn as focus moves. A fixed preview gives the work index a stable point of comparison. A contact sheet shows several covers at once. Atlas places project images beside brief descriptions and wraps at its edges. Project links carry stable IDs so visitors can return to the same scroll position and keyboard target.
+
+## The work supplies the interaction
+
+- In BLACKOUT the visitor moves the curtain. Exposed or obstructed seats carry a cross, a ray and a written count. On the case page a reversible comparison keeps the viewpoint at A1.
+- The missed deadline for Earshot gives the About page its hand-drawn eight. Typing a message makes a new pattern of frequencies and updates the duration.
+- The last screen brings back the opening lines behind an email address. The address can be followed, selected or copied.
+
+## Type and color
+
+Archivo 800 at 118% width, 0.84 line height and −0.045em tracking sets the name. Individual case titles fit the available width. JetBrains Mono carries labels and measurements. Bone #F4F1EA is the reading surface, ink #100F0D the text and theater ground, and terra #DA532C the line color. Small accent text uses darker red on bone and light orange on ink. Focus rings, text labels and shapes carry state alongside color.

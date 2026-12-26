@@ -1,4 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import blackoutCover from '../assets/work/blackout.jpg';
+import docminCover from '../assets/work/docmin.jpg';
+import snowballCover from '../assets/work/snowball-siege.jpg';
 import anxietyCover from '../assets/work/anxiety-guide.jpg';
 import baselineCover from '../assets/work/baseline.jpg';
 import earshotCover from '../assets/work/earshot.jpg';
@@ -22,11 +25,14 @@ import submitlineCover from '../assets/work/submitline.jpg';
 import withheldCover from '../assets/work/withheld.jpg';
 
 /* A screen from each project, 1600×1000 (8:5) — the first thing a visitor to
-   that project would actually see. Only the project page uses these; a
+   that project would actually see. The list, map and gallery share the same source files. A
    project without one falls through to the generated plate below. Sample
    data in a screenshot is only ever data the app itself labels as such.
    `npm test` checks every key here is a real slug with a file behind it. */
 const covers = {
+  blackout: blackoutCover,
+  docmin: docminCover,
+  'snowball-siege': snowballCover,
   saksi: saksiCover,
   elsewhen: elsewhenCover,
   runofflab: runofflabCover,
@@ -67,29 +73,20 @@ function seeded(slug) {
   };
 }
 
-/**
- * Cover art for a project.
- *
- * Two variants, deliberately split by where the plate appears:
- *
- * - `art` (default) — generative: concentric warped rings over a hue-shifted
- *   ground, a contour map of something that will not sit still. Used
- *   everywhere on the index, so the front of the site reads as one set of
- *   objects rather than six unrelated screenshots at six different densities.
- * - `cover` — the project's own landing screen. Used on the project page,
- *   where the visitor has committed to one project and wants to see the real
- *   thing. Falls back to `art` when there is no screenshot.
- */
+// Use the generated plate when a capture is missing or fails to decode.
 export default function ProjectPlate({
   project,
   className = '',
   showIndex = true,
-  variant = 'art',
+  variant = 'cover',
+  alt = '',
 }) {
-  const cover = variant === 'cover' ? covers[project.slug] : undefined;
+  const [failedSrc, setFailedSrc] = useState('');
+  const cover =
+    variant === 'cover' && covers[project.slug] !== failedSrc ? covers[project.slug] : undefined;
 
   const { rings, ground } = useMemo(() => {
-    if (variant === 'cover' && covers[project.slug]) return { rings: [], ground: '' };
+    if (cover) return { rings: [], ground: '' };
     const rnd = seeded(project.slug);
     const h = project.hue ?? 18;
 
@@ -120,12 +117,8 @@ export default function ProjectPlate({
       for (let s = 0; s <= steps; s += 1) {
         const a = (s / steps) * Math.PI * 2 + rot;
         const rr =
-          r +
-          Math.sin(a * m1 + phase) * wob * (0.4 + t) +
-          Math.cos(a * m2 - phase * 1.7) * wob * 0.34;
-        pts.push(
-          `${(cx + Math.cos(a) * rr).toFixed(2)},${(cy + Math.sin(a) * rr * squash).toFixed(2)}`,
-        );
+          r + Math.sin(a * m1 + phase) * wob * (0.4 + t) + Math.cos(a * m2 - phase * 1.7) * wob * 0.34;
+        pts.push(`${(cx + Math.cos(a) * rr).toFixed(2)},${(cy + Math.sin(a) * rr * squash).toFixed(2)}`);
       }
       list.push({
         d: `M${pts.join('L')}Z`,
@@ -137,21 +130,20 @@ export default function ProjectPlate({
       rings: list,
       ground: `radial-gradient(72% 68% at 34% 26%, hsl(${h} 62% 52%) 0%, hsl(${h} 58% 38%) 38%, hsl(${h} 40% 16%) 72%, #141311 100%)`,
     };
-  }, [project.slug, project.hue, variant]);
+  }, [project.slug, project.hue, cover]);
 
   return (
     <div
       className={`relative overflow-hidden bg-ink ${className}`}
       style={cover ? undefined : { background: ground }}
-      aria-hidden="true"
+      aria-hidden={alt && cover ? undefined : true}
     >
       {cover ? (
-        // Decorative: the page's own title and kicker carry the meaning, and the
-        // whole plate is aria-hidden.
         <img
           src={cover}
-          alt=""
-          loading="lazy"
+          alt={alt}
+          onError={() => setFailedSrc(cover)}
+          loading={alt ? 'eager' : 'lazy'}
           decoding="async"
           className="absolute inset-0 h-full w-full object-cover"
         />
@@ -179,13 +171,15 @@ export default function ProjectPlate({
           {project.index}
         </span>
       )}
-      <span
-        className={`t-mono absolute right-[6%] top-[7%] ${
-          cover ? 'rounded-[2px] bg-ink/70 px-2 py-1 text-bone' : 'text-bone/70'
-        }`}
-      >
-        {project.year}
-      </span>
+      {showIndex && (
+        <span
+          className={`t-mono absolute right-[6%] top-[7%] ${
+            cover ? 'rounded-[2px] bg-ink/70 px-2 py-1 text-bone' : 'text-bone/70'
+          }`}
+        >
+          {project.year}
+        </span>
+      )}
     </div>
   );
 }

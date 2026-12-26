@@ -1,16 +1,28 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
-// SINGLEFILE=1 npm run build  ->  one self-contained dist/index.html (used for
-// the hosted artifact). Default build is the normal code-split Vercel bundle.
+// npm run build:single embeds all media and font license notices in one portable file.
 const single = process.env.SINGLEFILE === '1';
+
+const fontNotices = {
+  name: 'inline-font-notices',
+  transformIndexHtml() {
+    return ['archivo', 'jetbrains-mono'].map((font) => ({
+      tag: 'script',
+      attrs: { type: 'text/plain', id: font + '-license' },
+      children: readFileSync(new URL('./public/licenses/' + font + '.txt', import.meta.url), 'utf8'),
+      injectTo: 'body',
+    }));
+  },
+};
 
 export default defineConfig({
   // Relative asset URLs so the same build works at a domain root, in a GitHub
   // Pages subpath (/portfolio/), and opened straight off disk.
   base: './',
-  plugins: [react(), ...(single ? [viteSingleFile()] : [])],
+  plugins: [react(), ...(single ? [viteSingleFile(), fontNotices] : [])],
   build: {
     target: 'es2020',
     sourcemap: !single,

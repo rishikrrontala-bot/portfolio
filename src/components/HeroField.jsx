@@ -4,12 +4,6 @@ import { useReducedMotion } from '../lib/hooks';
 /* ─────────────────────────────────────────────────────────────────────────────
    FIELD — the hero set-piece.
 
-   The manifesto claims ambiguity is the signal. This draws that literally: a
-   noise field that nothing in it agrees about, and one slow travelling region
-   of coherence inside which the strokes line up, sharpen and take colour. The
-   legible form is never separate from the noise — it is made of the same
-   strokes, briefly agreeing, and it comes apart again as the region moves on.
-
    Everything is constructed at runtime. A few thousand particles are advected
    through simplex-noise flow and leave ink trails that erase slowly, so density
    accumulates into something closer to engraving than to a particle demo. The
@@ -113,9 +107,9 @@ const mixHex = (c) => {
  * The hero artwork. `active` mirrors the old WebGL canvas' prop: when false the
  * simulation is never started.
  */
-export default function HeroField({ active = true }) {
+export default function HeroField({ active = true, paused = false }) {
   const canvasRef = useRef(null);
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotion() || paused;
 
   useEffect(() => {
     const cv = canvasRef.current;
@@ -214,8 +208,7 @@ export default function HeroField({ active = true }) {
 
         // Disagreement: two octaves of noise nobody reconciles.
         const n =
-          noise(x * S + time * 0.05, y * S) +
-          noise(x * S * 2.3 - time * 0.035, y * S * 2.3) * 0.42;
+          noise(x * S + time * 0.05, y * S) + noise(x * S * 2.3 - time * 0.035, y * S * 2.3) * 0.42;
         const wild = n * TAU * 1.35;
         // Agreement: inside the region the strokes take one direction.
         const calm = lead + Math.atan2(dy, dx) * 0.32;
@@ -235,13 +228,7 @@ export default function HeroField({ active = true }) {
         px[i] = nx;
         py[i] = ny;
         plife[i] += 1;
-        if (
-          plife[i] > pmax[i] ||
-          nx < -60 ||
-          nx > w + 60 ||
-          ny < -60 ||
-          ny > h + 60
-        ) {
+        if (plife[i] > pmax[i] || nx < -60 || nx > w + 60 || ny < -60 || ny > h + 60) {
           spawn(i);
         }
       }
@@ -259,7 +246,7 @@ export default function HeroField({ active = true }) {
 
     const resize = () => {
       dpr = Math.min(2, window.devicePixelRatio || 1);
-      const r = cv.getBoundingClientRect();
+      const r = { width: cv.clientWidth, height: cv.clientHeight };
       const nw = Math.max(1, Math.round(r.width));
       const nh = Math.max(1, Math.round(r.height));
       if (nw === w && nh === h) return;
@@ -270,7 +257,7 @@ export default function HeroField({ active = true }) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       allocate();
-      if (reduced) still();
+      still();
     };
 
     /* Reduced motion: no loop at all. Run a bounded number of steps once to
@@ -278,7 +265,7 @@ export default function HeroField({ active = true }) {
     function still() {
       count = Math.min(count, 900);
       intro = 1;
-      for (let k = 0; k < 190; k += 1) step(1 / 60, false);
+      for (let k = 0; k < 72; k += 1) step(1 / 60, false);
     }
 
     let last = 0;
@@ -290,6 +277,14 @@ export default function HeroField({ active = true }) {
       step(dt, true);
     };
 
+    const io = new IntersectionObserver(([item]) => {
+      cancelAnimationFrame(raf);
+      if (item.isIntersecting && !reduced) {
+        last = 0;
+        raf = requestAnimationFrame(frame);
+      }
+    });
+    io.observe(cv);
     const ro = new ResizeObserver(resize);
     ro.observe(cv);
     resize();
@@ -302,6 +297,7 @@ export default function HeroField({ active = true }) {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      io.disconnect();
       window.removeEventListener('pointermove', onPointer);
     };
   }, [active, reduced]);

@@ -1,11 +1,9 @@
-import { useEffect, useRef, useMemo, useState } from 'react';
+import { useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { gsap } from '../lib/gsap';
-import { cursorProps, useFinePointer, useReducedMotion } from '../lib/hooks';
+
 import { projects, worldFragments } from '../data/site';
 import { planeCells } from '../lib/world';
 import ProjectPlate from './ProjectPlate';
-import { Reveal } from './Reveal';
 
 /**
  * Drag-to-explore infinite plane. Tiles are laid out on a cols×rows grid sized
@@ -14,12 +12,12 @@ import { Reveal } from './Reveal';
  * Desktop drags in 2D; touch drags horizontally only so the page can still
  * scroll vertically through it.
  */
+let savedPoint = null;
 export default function WorldGrid() {
   const wrap = useRef(null);
   const plane = useRef(null);
-  const fine = useFinePointer();
-  const reduced = useReducedMotion();
-  const [hint, setHint] = useState(true);
+
+  const nudge = useRef(null);
 
   /* Interleave work and thinking so the plane reads as an index, not a gallery. */
   const { cols: COLS, rows: ROWS, cells } = useMemo(() => planeCells(projects, worldFragments), []);
@@ -30,6 +28,12 @@ export default function WorldGrid() {
     if (!wrapEl || !planeEl) return undefined;
 
     const tiles = Array.from(planeEl.children);
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const wrapNumber = (min, max, x) => min + ((((x - min) % (max - min)) + (max - min)) % (max - min));
+    let raf = 0;
+    const update = () => {
+      if (!raf) raf = requestAnimationFrame(draw);
+    };
     const state = {
       x: 0,
       y: 0,
@@ -40,8 +44,7 @@ export default function WorldGrid() {
       dragging: false,
       lastX: 0,
       lastY: 0,
-      idle: 0,
-      focused: false,
+      moved: false,
     };
 
     const measure = () => {
@@ -53,16 +56,16 @@ export default function WorldGrid() {
       state.tileW = Math.max(
         w < 720 ? 232 : Math.min(400, Math.max(280, w / 3.15)),
         w / (COLS - 1),
-        h / ((ROWS - 1) * 1.22),
+        h / ((ROWS - 1) * 0.81),
       );
-      state.tileH = state.tileW * 1.22;
+      state.tileH = state.tileW * 0.81;
       tiles.forEach((t) => {
         t.style.width = `${state.tileW - 16}px`;
         t.style.height = `${state.tileH - 16}px`;
       });
+      update();
     };
 
-    measure();
     const ro = new ResizeObserver(measure);
     ro.observe(wrapEl);
 
@@ -71,8 +74,8 @@ export default function WorldGrid() {
 
     // Where tile i sits for a given plane offset, wrapped into one period.
     const at = (i, x, y) => [
-      gsap.utils.wrap(-state.tileW, gridW() - state.tileW, (i % COLS) * state.tileW + x),
-      gsap.utils.wrap(-state.tileH, gridH() - state.tileH, Math.floor(i / COLS) * state.tileH + y),
+      wrapNumber(-state.tileW, gridW() - state.tileW, (i % COLS) * state.tileW + x),
+      wrapNumber(-state.tileH, gridH() - state.tileH, Math.floor(i / COLS) * state.tileH + y),
     ];
 
     const render = () => {
@@ -82,141 +85,135 @@ export default function WorldGrid() {
       });
     };
 
-    let raf = 0;
-    const loop = () => {
-      if (!state.dragging && !state.focused && !reduced) {
-        // Gentle drift when nobody is touching it — the plane stays alive.
-        state.idle += 1;
-        if (state.idle > 90) {
-          state.tx -= 0.28;
-          state.ty -= 0.09;
-        }
-      }
-      state.x += (state.tx - state.x) * 0.085;
-      state.y += (state.ty - state.y) * 0.085;
+    function draw() {
+      raf = 0;
+      const ease = motion.matches || state.dragging ? 1 : 0.26;
+      state.x += (state.tx - state.x) * ease;
+      state.y += (state.ty - state.y) * ease;
       render();
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-
-    /* ── pointer ── */
+      if (Math.abs(state.x - state.tx) + Math.abs(state.y - state.ty) > 0.2) update();
+    }
+    measure();
+    if (savedPoint) {
+      state.x = state.tx = savedPoint.x * state.tileW;
+      state.y = state.ty = savedPoint.y * state.tileH;
+    } else {
+      state.x = state.tx = wrapEl.clientWidth < 720 ? 16 : 54;
+      state.y = state.ty = 10;
+    }
+    render();
     const down = (e) => {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      state.dragging = true;
-      state.idle = 0;
-      state.lastX = e.clientX;
-      state.lastY = e.clientY;
-      wrapEl.setPointerCapture?.(e.pointerId);
-      planeEl.style.transition = 'none';
-      setHint(false);
+      if (e.button !== 0 || !e.isPrimary) return;
+      Object.assign(state, { dragging: true, moved: false, lastX: e.clientX, lastY: e.clientY });
     };
     const move = (e) => {
-      if (!state.dragging) return;
-      const dx = e.clientX - state.lastX;
-      const dy = e.clientY - state.lastY;
+      if (!state.dragging || !e.isPrimary) return;
+      const dx = e.clientX - state.lastX,
+        dy = e.clientY - state.lastY;
+      if (!state.moved && Math.hypot(dx, dy) < 6) return;
+      if (!state.moved) wrapEl.setPointerCapture?.(e.pointerId);
+      state.moved = true;
       state.lastX = e.clientX;
       state.lastY = e.clientY;
       state.tx += dx;
-      if (fine) state.ty += dy;
-      state.idle = 0;
+      if (e.pointerType !== 'touch') state.ty += dy;
+      update();
     };
-    const up = (e) => {
-      if (!state.dragging) return;
+    const up = () => {
       state.dragging = false;
-      wrapEl.releasePointerCapture?.(e.pointerId);
     };
-
+    const click = (e) => {
+      if (state.moved && e.detail !== 0) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    };
+    wrapEl.addEventListener('click', click, true);
     wrapEl.addEventListener('pointerdown', down);
     window.addEventListener('pointermove', move, { passive: true });
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
-
-    /* Keyboard nudge, so the plane is not mouse-only. */
+    nudge.current = (dx, dy) => {
+      state.tx += state.tileW * dx;
+      state.ty += state.tileH * dy;
+      update();
+    };
     const key = (e) => {
-      const step = 120;
-      const map = {
-        ArrowLeft: [step, 0],
-        ArrowRight: [-step, 0],
-        ArrowUp: [0, step],
-        ArrowDown: [0, -step],
-      };
-      if (!map[e.key]) return;
-      e.preventDefault();
-      state.tx += map[e.key][0];
-      state.ty += map[e.key][1];
-      state.idle = 0;
-      setHint(false);
+      const directions = { ArrowRight: [-1, 0], ArrowLeft: [1, 0], ArrowDown: [0, -1], ArrowUp: [0, 1] };
+      if (directions[e.key]) {
+        e.preventDefault();
+        nudge.current(...directions[e.key]);
+      }
     };
     wrapEl.addEventListener('keydown', key);
-
-    /* Keyboard focus on a tile: glide it to the middle and hold the drift, so
-       tabbing through the plane walks through every project. The browser also
-       scrolls a clipped container to reveal a focused child, which would shift
-       the whole plane under its edge fades, so that scroll is undone. */
     const focusIn = (e) => {
+      if (state.dragging) return;
       const i = tiles.findIndex((t) => t.contains(e.target));
       if (i < 0) return;
-      state.focused = true;
-      state.idle = 0;
-      setHint(false);
       const [px, py] = at(i, state.x, state.y);
       state.tx = state.x + (wrapEl.clientWidth - state.tileW) / 2 - px;
       state.ty = state.y + (wrapEl.clientHeight - state.tileH) / 2 - py;
-      if (reduced) {
-        state.x = state.tx;
-        state.y = state.ty;
-      }
-    };
-    const focusOut = (e) => {
-      if (!wrapEl.contains(e.relatedTarget)) state.focused = false;
+      update();
     };
     const unscroll = () => {
       if (wrapEl.scrollLeft || wrapEl.scrollTop) wrapEl.scrollTo(0, 0);
     };
     wrapEl.addEventListener('focusin', focusIn);
-    wrapEl.addEventListener('focusout', focusOut);
+
     wrapEl.addEventListener('scroll', unscroll);
 
     return () => {
+      savedPoint = { x: state.tx / state.tileW, y: state.ty / state.tileH };
       cancelAnimationFrame(raf);
       ro.disconnect();
       wrapEl.removeEventListener('pointerdown', down);
       wrapEl.removeEventListener('keydown', key);
       wrapEl.removeEventListener('focusin', focusIn);
-      wrapEl.removeEventListener('focusout', focusOut);
+      wrapEl.removeEventListener('click', click, true);
       wrapEl.removeEventListener('scroll', unscroll);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
     };
-  }, [fine, reduced, COLS, ROWS]);
+  }, [COLS, ROWS]);
 
   return (
-    <section id="world" className="relative bg-ink py-[clamp(72px,12vh,132px)] text-bone">
-      <div className="gutter mb-[clamp(24px,5vh,52px)] flex flex-wrap items-end justify-between gap-6">
-        <Reveal
-          as="h2"
-          lines={['World']}
-          className="t-display text-bone"
-          style={{ fontSize: 'clamp(44px, 8vw, 132px)' }}
-        />
-        <p className="t-mono max-w-[34ch] text-bone/60">
-          Work and the thinking around it, on one plane. Drag it.
-        </p>
+    <section id="world" className="relative bg-ink text-bone">
+      <div className="map-nav gutter">
+        <div>
+          <h2 className="t-display">Atlas</h2>
+          <p>Drag to explore all {projects.length} projects, or use the arrows.</p>
+        </div>
+        <div className="atlas-controls">
+          {[
+            [1, 0, 'left', '←'],
+            [0, 1, 'up', '↑'],
+            [0, -1, 'down', '↓'],
+            [-1, 0, 'right', '→'],
+          ].map(([x, y, name, icon]) => (
+            <button
+              type="button"
+              key={name}
+              className="round"
+              aria-label={'Look ' + name}
+              onClick={() => nudge.current?.(x, y)}
+            >
+              {icon}
+            </button>
+          ))}
+        </div>
       </div>
-
       <div
         ref={wrap}
         role="region"
         aria-label="Draggable index of work and notes. Use arrow keys to move."
         tabIndex={0}
-        className="relative w-full overflow-hidden select-none"
+        className="plane-window relative w-full overflow-hidden select-none"
         style={{
           height: 'clamp(420px, 74vh, 760px)',
-          touchAction: fine ? 'none' : 'pan-y',
-          cursor: fine ? 'none' : 'grab',
+          touchAction: 'pan-y',
+          cursor: 'grab',
         }}
-        {...cursorProps('drag', 'DRAG')}
       >
         <div ref={plane} className="absolute inset-0">
           {cells.map((cell, i) => (
@@ -231,21 +228,11 @@ export default function WorldGrid() {
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'linear-gradient(to right, #100F0D 0%, transparent 12%, transparent 88%, #100F0D 100%),' +
-              'linear-gradient(to bottom, #100F0D 0%, transparent 14%, transparent 86%, #100F0D 100%)',
+              'linear-gradient(to right, #100F0D 0%, transparent 2%, transparent 98%, #100F0D 100%),' +
+              'linear-gradient(to bottom, #100F0D 0%, transparent 5%, transparent 95%, #100F0D 100%)',
           }}
           aria-hidden="true"
         />
-
-        <div
-          className={`pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 transition-opacity duration-700 ${
-            hint ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
-          <span className="t-mono rounded-full border border-bone/25 px-4 py-2 text-bone/70">
-            Drag to explore
-          </span>
-        </div>
       </div>
     </section>
   );
@@ -255,20 +242,23 @@ function Cell({ cell }) {
   if (cell.kind === 'project') {
     return (
       <Link
+        state={{ from: 'world' }}
         to={`/work/${cell.project.slug}`}
-        className="group block h-full w-full"
-        {...cursorProps('view', 'VIEW')}
+        className="atlas-project group block h-full w-full"
+        id={'map-' + cell.project.slug}
         draggable={false}
       >
         <ProjectPlate
           project={cell.project}
-          className="h-[76%] w-full rounded-[3px] transition-transform duration-700 ease-expo group-hover:scale-[1.03]"
+          variant="cover"
+          showIndex={false}
+          className="h-[calc(100%-58px)] w-full transition-transform duration-700 ease-expo group-hover:scale-[1.03]"
         />
-        <div className="pt-3">
+        <div className="pt-2">
           <p className="font-display text-[15px] font-semibold uppercase tracking-tighter text-bone transition-colors duration-500 group-hover:text-terra">
             {cell.project.title}
           </p>
-          <p className="t-mono mt-1 text-bone/55">{cell.project.kicker}</p>
+          <p className="t-mono mt-1 text-bone/55">{cell.project.category}</p>
         </div>
       </Link>
     );
@@ -280,10 +270,7 @@ function Cell({ cell }) {
     return (
       <div className="flex h-full w-full flex-col justify-between rounded-[3px] border border-bone/15 p-5">
         <span className="t-mono text-bone/55">{cell.label}</span>
-        <span
-          className="t-display text-terra"
-          style={{ fontSize: 'clamp(28px, 3.2vw, 46px)' }}
-        >
+        <span className="t-display text-terra" style={{ fontSize: 'clamp(28px, 3.2vw, 46px)' }}>
           {cell.value}
         </span>
       </div>
@@ -291,11 +278,14 @@ function Cell({ cell }) {
   }
 
   return (
-    <div className="flex h-full w-full items-center rounded-[3px] bg-bone/[0.04] p-5">
+    <div className="atlas-note">
       <p
-        className="font-display font-medium leading-[1.08] tracking-tighter text-bone/90"
+        className="font-display font-medium leading-[1.13] tracking-tighter text-bone/90"
         style={{ fontSize: 'clamp(18px, 1.7vw, 26px)' }}
       >
+        <small className="block mb-3 t-mono text-[#ff895c]">
+          {projects.find((p) => p.slug === cell.slug)?.title}
+        </small>
         {cell.text}
       </p>
     </div>

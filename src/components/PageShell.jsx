@@ -1,32 +1,67 @@
-import { useEffect } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
+import { useLocation, useNavigationType } from 'react-router-dom';
 import { ScrollTrigger } from '../lib/gsap';
-import { useReducedMotion, getLenis, setCursor } from '../lib/hooks';
+import { useReducedMotion, getLenis } from '../lib/hooks';
 
 const EASE = [0.16, 1, 0.3, 1];
+const positions = new Map();
+let lastIndex = null;
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
-/**
- * Route wrapper. Two curtains: one lifts off the incoming page, one drops over
- * the outgoing page. With AnimatePresence mode="wait" they never run at once,
- * so a route change reads as a single continuous wipe.
- */
 export default function PageShell({ children, className = '' }) {
   const reduced = useReducedMotion();
-
-  useEffect(() => {
-    // The element that was hovered when navigation started no longer exists,
-    // so its mouseleave never fires — reset the cursor by hand.
-    setCursor({ mode: 'default', label: '' });
-    const l = getLenis();
-    if (l) l.scrollTo(0, { immediate: true });
-    else window.scrollTo(0, 0);
-    // Layout has changed under ScrollTrigger — recompute all start/end points.
-    const id = setTimeout(() => ScrollTrigger.refresh(), 120);
-    return () => clearTimeout(id);
-  }, []);
-
-  if (reduced) return <main className={className}>{children}</main>;
-
+  const location = useLocation(),
+    kind = useNavigationType();
+  const content = useRef(null);
+  useLayoutEffect(() => {
+    const el = content.current;
+    const state = location.state || {};
+    const remembered = kind === 'POP' ? positions.get(location.key) : state.returning ? lastIndex : null;
+    const target = state.section ? document.getElementById(state.section) : null;
+    const active = remembered?.id && document.getElementById(remembered.id);
+    const y = remembered
+      ? active
+        ? active.getBoundingClientRect().top + scrollY - remembered.offset
+        : remembered.y
+      : target
+        ? target.getBoundingClientRect().top + scrollY
+        : 0;
+    const jump = () => {
+      const lenis = getLenis();
+      if (lenis) {
+        lenis.resize();
+        lenis.scrollTo(y, { immediate: true, force: true });
+      } else window.scrollTo(0, y);
+    };
+    jump();
+    if (!el.closest('[inert]')) {
+      const focus = active || target || el.querySelector('h1');
+      if (focus) {
+        if (!active) focus.setAttribute('tabindex', '-1');
+        focus.focus({ preventScroll: true });
+      }
+    }
+    const savePosition = (e) => {
+      const link = e.target.closest('a[href^="#/"]');
+      if (!link) return;
+      const record = { id: link.id, y: window.scrollY, offset: link.getBoundingClientRect().top };
+      positions.set(location.key, record);
+      if (location.pathname === '/' && link.closest('#work')) lastIndex = record;
+    };
+    el.addEventListener('click', savePosition, true);
+    const id = setTimeout(() => ScrollTrigger.refresh(), 100);
+    return () => {
+      clearTimeout(id);
+      el.removeEventListener('click', savePosition, true);
+    };
+  }, [kind, location]);
+  if (reduced)
+    return (
+      <main ref={content} className={className}>
+        {children}
+      </main>
+    );
   return (
     <>
       <motion.div
@@ -34,7 +69,7 @@ export default function PageShell({ children, className = '' }) {
         className="pointer-events-none fixed inset-0 z-[85] bg-ink"
         style={{ transformOrigin: 'top' }}
         initial={{ scaleY: 1 }}
-        animate={{ scaleY: 0, transition: { duration: 0.85, ease: EASE } }}
+        animate={{ scaleY: 0, transition: { duration: 0.54, ease: EASE } }}
         exit={{ scaleY: 0, transition: { duration: 0 } }}
       />
       <motion.div
@@ -43,16 +78,11 @@ export default function PageShell({ children, className = '' }) {
         style={{ transformOrigin: 'bottom' }}
         initial={{ scaleY: 0 }}
         animate={{ scaleY: 0 }}
-        exit={{ scaleY: 1, transition: { duration: 0.6, ease: EASE } }}
+        exit={{ scaleY: 1, transition: { duration: 0.36, ease: EASE } }}
       />
-      <motion.main
-        className={className}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1, transition: { duration: 0.5, delay: 0.25 } }}
-        exit={{ opacity: 1 }}
-      >
+      <main ref={content} className={className}>
         {children}
-      </motion.main>
+      </main>
     </>
   );
 }

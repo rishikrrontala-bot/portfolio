@@ -1,69 +1,64 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { ScrollTrigger } from './lib/gsap';
 import { useSmoothScroll, useViewportUnit, scrollTo } from './lib/hooks';
+import { Artwork } from './lib/artwork';
 import Preloader from './components/Preloader';
 import Nav from './components/Nav';
-import { Grain, Cursor, ScrollProgress } from './components/Atmosphere';
+import { Grain } from './components/Atmosphere';
 import Home from './pages/Home';
 import Project from './pages/Project';
 import NotFound from './pages/NotFound';
 
 export default function App() {
-  const [opened, setOpened] = useState(false);
   const location = useLocation();
-
+  const [phase, setPhase] = useState(() => (location.pathname === '/' ? 'gate' : 'inside'));
+  const [paused, setPaused] = useState(false);
+  const [skip, setSkip] = useState(false);
+  const entered = phase === 'inside' || location.pathname !== '/';
+  const first = useRef(true);
   useViewportUnit();
-  useSmoothScroll(true);
-
-  // Deep links (/work/...) skip the entry gate — only the index is gated, so
-  // this is derived during render rather than synced in an effect.
-  const gated = location.pathname === '/';
-  const entered = opened || !gated;
+  useSmoothScroll(entered);
+  const art = useMemo(() => ({ paused, toggle: () => setPaused((v) => !v) }), [paused]);
 
   useEffect(() => {
-    if (!entered) return undefined;
-    const id = setTimeout(() => ScrollTrigger.refresh(), 200);
+    if (!entered) return;
+    if (first.current && phase === 'inside' && location.pathname === '/') {
+      first.current = false;
+      const dest = document.querySelector(skip ? '#work' : '#top h1');
+      if (dest) {
+        dest.setAttribute('tabindex', '-1');
+        dest.focus({ preventScroll: true });
+        if (skip) scrollTo('#work', { immediate: true });
+      }
+    } else first.current = false;
+    const id = setTimeout(() => ScrollTrigger.refresh(), 120);
     return () => clearTimeout(id);
-  }, [entered]);
+  }, [entered, skip, phase, location.pathname]);
 
   return (
-    <>
-      {/* A real anchor would collide with HashRouter, so this scrolls directly.
-          It only exists once the gate is open — nothing behind the gate should
-          be tabbable. */}
-      {entered && (
-        <button
-          type="button"
-          onClick={() => scrollTo('#work')}
-          className="sr-only fixed left-4 top-4 z-[9999] rounded-full bg-ink px-5 py-3 text-bone focus:not-sr-only"
-        >
-          Skip to work
-        </button>
-      )}
+    <Artwork.Provider value={art}>
       <Grain />
-      <Cursor />
-      {entered && (
-        <>
-          <Nav ready={entered} />
-          <ScrollProgress />
-        </>
-      )}
-
-      {/* While the gate is up the page behind it must not be reachable by tab
-          or announced by a screen reader. */}
-      <div style={{ display: 'contents' }} inert={gated && !entered ? true : undefined}>
+      {entered && <Nav />}
+      <div style={{ display: 'contents' }} inert={!entered || undefined} id="page-content">
         <AnimatePresence mode="wait" initial={false}>
           <Routes location={location} key={location.pathname}>
-            <Route path="/" element={<Home ready={entered} />} />
+            <Route path="/" element={<Home ready={phase !== 'gate'} />} />
             <Route path="/work/:slug" element={<Project />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AnimatePresence>
       </div>
-
-      {gated && !entered && <Preloader onEnter={() => setOpened(true)} />}
-    </>
+      {!entered && (
+        <Preloader
+          onReveal={() => setPhase('opening')}
+          onEnter={(work) => {
+            setSkip(work);
+            setPhase('inside');
+          }}
+        />
+      )}
+    </Artwork.Provider>
   );
 }

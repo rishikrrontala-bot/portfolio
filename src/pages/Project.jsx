@@ -1,195 +1,260 @@
-import { useEffect, useRef } from 'react';
-import { useParams, Link, Navigate, useNavigate } from 'react-router-dom';
-import { gsap } from '../lib/gsap';
-import { cursorProps, scrollTo, useReducedMotion } from '../lib/hooks';
-import { projects, identity } from '../data/site';
-import ProjectPlate from '../components/ProjectPlate';
-import PageShell from '../components/PageShell';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, Navigate, useParams } from 'react-router-dom';
+import { identity, projects } from '../data/site';
 import Contact from '../components/Contact';
-import { Reveal, FadeUp, DrawRule } from '../components/Reveal';
+import Encoder from '../components/Encoder';
+import PageShell from '../components/PageShell';
+import ProjectPlate from '../components/ProjectPlate';
+import safeCurtain from '../assets/blackout-safe.jpg';
+import './project.css';
+
+function ProjectTitle({ title }) {
+  const heading = useRef(null);
+  const words = title.split(' ');
+  const split = words.length > 1 && title.length > 11;
+  const midpoint = Math.ceil(words.length / 2);
+
+  useLayoutEffect(() => {
+    const element = heading.current;
+    const fit = () => {
+      const lines = [...element.querySelectorAll('.project-title-line')];
+      const widest = Math.max(...lines.map((line) => line.getBoundingClientRect().width));
+      const current = parseFloat(getComputedStyle(element).fontSize);
+      if (!widest || !current) return;
+      const cap = Math.min(window.innerWidth * 0.184, 250);
+      const size = Math.min(cap, (current * element.clientWidth) / widest);
+      element.style.setProperty('--project-fit', `${Math.floor(size)}px`);
+    };
+    fit();
+
+    let active = true;
+    document.fonts?.ready.then(() => {
+      if (active) fit();
+    });
+
+    // Watch width only. Fitting the letters changes the height of the heading.
+    let width = element.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (element.clientWidth === width) return;
+      width = element.clientWidth;
+      fit();
+    });
+    observer.observe(element);
+    return () => {
+      active = false;
+      observer.disconnect();
+    };
+  }, [title]);
+
+  return (
+    <h1 className="project-title t-display" aria-label={title} ref={heading}>
+      <span className={`project-title-line${split ? ' project-title-desktop' : ''}`} aria-hidden="true">
+        {title}
+      </span>
+      {split &&
+        [words.slice(0, midpoint), words.slice(midpoint)].map((line) => (
+          <span
+            className="project-title-line project-title-mobile"
+            key={line.join(' ')}
+            aria-hidden="true"
+          >
+            {line.join(' ')}
+          </span>
+        ))}
+    </h1>
+  );
+}
+
+function ProjectLinks({ links }) {
+  const main = links.filter((link) => !link.secondary);
+  const secondary = links.filter((link) => link.secondary);
+  const external = (link, featured = false) => (
+    <a
+      key={link.href}
+      className={featured ? 'project-primary' : 'project-text-link'}
+      href={link.href}
+      target="_blank"
+      rel="noreferrer"
+    >
+      {link.label}
+      {featured && <span aria-hidden="true"> ↗</span>}
+    </a>
+  );
+
+  return (
+    <div className="project-links">
+      <div className="project-link-list" aria-label="Project links">
+        {main.map((link, index) => external(link, index === 0))}
+      </div>
+      {secondary.length > 0 && (
+        <details className="project-extras">
+          <summary>More project links</summary>
+          <div className="project-link-list">{secondary.map((link) => external(link))}</div>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function ProjectCover({ project }) {
+  const blackout = project.slug === 'blackout';
+  const [safe, setSafe] = useState(false);
+  const [comparisonReady, setComparisonReady] = useState(false);
+  const [comparisonError, setComparisonError] = useState(false);
+
+  return (
+    <figure className="project-evidence">
+      {blackout && (
+        <figcaption className="project-cue">
+          <div>
+            <span className="t-mono">Seat A1 / PICO emulator</span>
+            <p role="status">{safe ? '1.2 m · Assistant hidden' : '1.8 m · Assistant visible'}</p>
+          </div>
+          {comparisonError ? (
+            <p>The second capture didn’t load.</p>
+          ) : (
+            <button
+              type="button"
+              className="project-cue-toggle"
+              disabled={!comparisonReady}
+              onClick={() => setSafe((previous) => !previous)}
+            >
+              {safe ? 'Reset curtain' : 'Move curtain 60 cm'}
+            </button>
+          )}
+        </figcaption>
+      )}
+      <div className="project-evidence-frame" data-curtain={blackout && safe ? 'safe' : undefined}>
+        <ProjectPlate
+          project={project}
+          variant="cover"
+          showIndex={false}
+          alt={
+            blackout
+              ? safe
+                ? ''
+                : 'The assistant in red is visible next to the curtain.'
+              : project.slug === 'docmin'
+                ? 'Two rows of menu bar icons from the DocMin release notes.'
+                : `${project.title} project screenshot`
+          }
+          className="project-evidence-plate"
+        />
+        {blackout && (
+          <img
+            className="project-cue-capture"
+            src={safeCurtain}
+            alt={safe ? 'The curtain hides the assistant. The magician remains visible.' : ''}
+            aria-hidden={!safe}
+            onLoad={() => setComparisonReady(true)}
+            onError={() => setComparisonError(true)}
+            width={1600}
+            height={1000}
+          />
+        )}
+      </div>
+      {project.slug === 'docmin' && (
+        <figcaption className="project-evidence-note">
+          Icon styles from DocMin’s release notes
+        </figcaption>
+      )}
+    </figure>
+  );
+}
 
 export default function Project() {
   const { slug } = useParams();
-  const project = projects.find((p) => p.slug === slug);
-  const plateRef = useRef(null);
-  const reduced = useReducedMotion();
-  const navigate = useNavigate();
-
-  const idx = projects.findIndex((p) => p.slug === slug);
-  const next = projects[(idx + 1) % projects.length];
+  const index = projects.findIndex((project) => project.slug === slug);
+  const project = projects[index];
+  const next = projects[(index + 1) % projects.length];
 
   useEffect(() => {
-    if (project) document.title = `${project.title} — ${identity.name}`;
+    if (!project) return undefined;
+    const previous = document.title;
+    document.title = `${project.title} — ${identity.name}`;
     return () => {
-      document.title = `${identity.name} — Computer Science & AI`;
+      document.title = previous;
     };
   }, [project]);
-
-  useEffect(() => {
-    const el = plateRef.current;
-    if (!el || reduced) return undefined;
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        el.querySelector('[data-plate]'),
-        { yPercent: -10, scale: 1.14 },
-        {
-          yPercent: 8,
-          scale: 1.14,
-          ease: 'none',
-          scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: 0.6 },
-        },
-      );
-    }, el);
-    return () => ctx.revert();
-  }, [reduced, slug]);
 
   if (!project) return <Navigate to="/404" replace />;
 
   return (
-    <PageShell>
-      <article>
-        {/* Header */}
-        <header className="gutter pb-[clamp(32px,6vh,72px)] pt-[clamp(120px,20vh,220px)]">
-          <div className="mb-8 flex flex-wrap items-center gap-x-6 gap-y-2">
-            {/* Not an anchor: under HashRouter a "/#work" href would be parsed
-                as a route, not an in-page target. */}
-            <button
-              type="button"
-              onClick={() => {
-                navigate('/');
-                setTimeout(() => scrollTo('#work'), 750);
-              }}
-              className="t-mono text-ash transition-colors duration-500 hover:text-terra-deep"
-              {...cursorProps('hover', 'BACK')}
-            >
-              ← Index
-            </button>
-            <span className="t-mono text-ash">{project.index}</span>
-            <span className="t-mono text-ash">{project.year}</span>
-            <span className="t-mono text-terra-deep">{project.status}</span>
+    <PageShell className="project-page">
+      <article key={slug}>
+        <header className="project-head gutter">
+          <div className="project-crumbs">
+            <Link to="/" state={{ section: 'work', returning: true }} className="project-text-link">
+              <span aria-hidden="true">← </span>Project index
+            </Link>
+            <span className="t-mono">
+              {project.status} / {project.year}
+            </span>
           </div>
 
-          <Reveal
-            as="h1"
-            lines={project.titleLines ?? [project.title]}
-            className="t-display"
-            style={{ fontSize: 'clamp(44px, 10.5vw, 168px)' }}
-            stagger={0.06}
-            trigger="mount"
-            delay={0.55}
-          />
-
-          <FadeUp className="mt-[clamp(24px,4vh,48px)] max-w-[36ch]" delay={0.7}>
-            <p className="t-lead text-balance">{project.lead}</p>
-          </FadeUp>
+          <ProjectTitle title={project.title} />
+          <div className="project-intro">
+            <div>
+              <p className="project-kicker t-mono">{project.kicker}</p>
+              <p className="project-lead">{project.lead}</p>
+            </div>
+            <ProjectLinks links={project.links} />
+          </div>
         </header>
 
-        {/* Plate */}
-        <div ref={plateRef} className="gutter">
-          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[3px] bg-ink max-sm:aspect-[4/5]">
-            <div data-plate className="absolute inset-0">
-              <ProjectPlate
-                project={project}
-                variant="cover"
-                showIndex={false}
-                className="h-full w-full"
-              />
-            </div>
-          </div>
-        </div>
+        <ProjectCover key={slug} project={project} />
 
-        {/* Body */}
-        <div className="gutter grid gap-[clamp(36px,6vw,110px)] py-[clamp(56px,11vh,140px)] lg:grid-cols-[0.8fr_1.2fr]">
-          <aside className="lg:sticky lg:top-28 lg:self-start">
-            <DrawRule className="mb-6" />
+        <div className="project-details gutter">
+          <div className="project-story">
+            <h2 className="t-mono">How it works</h2>
+            {project.body.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+            {project.notes && (
+              <details className="project-notes">
+                <summary>Technical notes</summary>
+                <p>{project.notes}</p>
+              </details>
+            )}
+            {project.slug === 'earshot' && <Encoder key={slug} />}
+          </div>
+          <aside className="project-credit">
+            <h2 className="t-mono">Project details</h2>
             <dl>
-              {project.highlights.map(([k, v]) => (
-                <div key={k} className="border-b border-ink/12 py-4">
-                  <dt className="t-mono mb-1.5 text-ash">{k}</dt>
-                  <dd className="text-[15px] font-medium leading-snug tracking-tighter">{v}</dd>
+              {[['My role', project.role], ...project.highlights].map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
                 </div>
               ))}
             </dl>
-            {/* The category, as a way back into the index filtered to it. */}
-            <button
-              type="button"
-              onClick={() => {
-                navigate('/', { state: { category: project.category } });
-                setTimeout(() => scrollTo('#work'), 750);
-              }}
-              aria-label={`More ${project.category} projects`}
-              className="t-mono mt-6 rounded-full border border-ink/25 px-3 py-1.5 text-ash transition-colors duration-500 hover:border-ink/55 hover:text-ink"
-              {...cursorProps('hover', 'MORE')}
+            <Link
+              to="/"
+              state={{ section: 'work', category: project.category }}
+              className="project-text-link"
             >
-              {project.category}
-            </button>
-
-            {project.links?.length > 0 && (
-              <ul className="mt-8 flex flex-col gap-3">
-                {project.links.map((l) => (
-                  <li key={l.label}>
-                    <a
-                      href={l.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="t-mono text-terra-deep transition-colors duration-500 hover:text-ink"
-                      {...cursorProps('hover')}
-                    >
-                      {l.label} ↗
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
+              More {project.category} projects
+            </Link>
           </aside>
-
-          <div className="max-w-[64ch]">
-            <p className="t-mono mb-8 text-ash">Overview</p>
-            {project.body.map((p, i) => (
-              <FadeUp
-                as="p"
-                key={i}
-                className={
-                  i === 0
-                    ? 'mb-7 text-[clamp(19px,1.9vw,28px)] font-medium leading-[1.32] tracking-tighter'
-                    : 't-body mb-6'
-                }
-                delay={i * 0.04}
-              >
-                {p}
-              </FadeUp>
-            ))}
-
-            <FadeUp className="mt-10">
-              <p className="t-mono mb-3 text-ash">Role</p>
-              <p className="text-[15px] leading-snug">{project.role}</p>
-            </FadeUp>
-          </div>
         </div>
 
-        {/* Next */}
-        <nav className="gutter border-t border-ink/12 py-[clamp(48px,9vh,120px)]" aria-label="Next project">
-          <p className="t-mono mb-6 text-ash">Next</p>
-          <Link
-            to={`/work/${next.slug}`}
-            className="group flex items-center justify-between gap-8"
-            {...cursorProps('view', 'VIEW')}
-          >
-            <h2
-              className="t-display transition-[transform,color] duration-700 ease-expo group-hover:translate-x-3 group-hover:text-terra"
-              style={{ fontSize: 'clamp(32px, 7.5vw, 130px)' }}
-            >
-              {next.title}
-            </h2>
-            <ProjectPlate
-              project={next}
-              showIndex={false}
-              className="hidden aspect-[4/5] w-[140px] shrink-0 rounded-[3px] transition-transform duration-700 ease-expo group-hover:scale-105 sm:block"
-            />
+        <nav className="project-continue" aria-label="Next project">
+          <Link to={`/work/${next.slug}`} className="gutter">
+            <div>
+              <p className="t-mono">Next project</p>
+              <h2 className="t-display">{next.title}</h2>
+            </div>
+            <div className="project-next-image">
+              <ProjectPlate
+                project={next}
+                variant="cover"
+                showIndex={false}
+                className="project-next-plate"
+              />
+            </div>
           </Link>
         </nav>
       </article>
-
       <Contact />
     </PageShell>
   );

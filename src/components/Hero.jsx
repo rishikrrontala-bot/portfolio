@@ -1,6 +1,8 @@
+import Filaments from './Filaments';
+import { useArtwork } from '../lib/artwork';
 import { useEffect, useRef, lazy, Suspense } from 'react';
 import { gsap } from '../lib/gsap';
-import { cursorProps, scrollTo, useReducedMotion } from '../lib/hooks';
+import { scrollTo, useReducedMotion } from '../lib/hooks';
 import { identity } from '../data/site';
 
 const HeroField = lazy(() => import('./HeroField'));
@@ -8,8 +10,8 @@ const HeroField = lazy(() => import('./HeroField'));
 /* Layered procedural wash the field is drawn over. Built from gradients rather
    than an image so it costs nothing and stays exactly on the palette. */
 const WASH =
-  'radial-gradient(78% 66% at 79% 16%, rgba(218,83,44,0.30) 0%, rgba(218,83,44,0) 62%),' +
-  'radial-gradient(58% 54% at 97% 58%, rgba(179,63,28,0.24) 0%, rgba(179,63,28,0) 70%),' +
+  'radial-gradient(78% 66% at 79% 16%, rgba(218,83,44,0.20) 0%, rgba(218,83,44,0) 62%),' +
+  'radial-gradient(58% 54% at 97% 58%, rgba(179,63,28,0.15) 0%, rgba(179,63,28,0) 70%),' +
   'radial-gradient(70% 60% at 62% 78%, rgba(115,109,99,0.20) 0%, rgba(115,109,99,0) 68%),' +
   'radial-gradient(120% 96% at 46% 2%, #F8F5EF 0%, #EFEAE0 52%, #E6E1D4 100%)';
 
@@ -23,6 +25,8 @@ const SCRIM =
 
 export default function Hero({ ready }) {
   const root = useRef(null);
+  const alreadyEntered = useRef(ready);
+  const { paused } = useArtwork();
   const canvasWrap = useRef(null);
   const veil = useRef(null);
   const reduced = useReducedMotion();
@@ -36,7 +40,7 @@ export default function Hero({ ready }) {
       const words = el.querySelectorAll('[data-hero-word]');
       const meta = el.querySelectorAll('[data-hero-meta]');
 
-      if (reduced) {
+      if (reduced || alreadyEntered.current) {
         gsap.set([words, meta, canvasWrap.current], { yPercent: 0, autoAlpha: 1, scale: 1 });
         return;
       }
@@ -45,20 +49,20 @@ export default function Hero({ ready }) {
         .timeline({ delay: 0.15 })
         .fromTo(
           words,
-          { yPercent: 115 },
-          { yPercent: 0, duration: 1.5, stagger: 0.08, ease: 'house' },
+          { yPercent: 106, rotate: 3, transformOrigin: 'left bottom' },
+          { yPercent: 0, rotate: 0, duration: 1.17, stagger: 0.095, ease: 'house' },
         )
         .fromTo(
           canvasWrap.current,
           { autoAlpha: 0, scale: 1.08 },
-          { autoAlpha: 1, scale: 1, duration: 2.4, ease: 'house' },
-          '-=1.35',
+          { autoAlpha: 1, scale: 1, duration: 1.42, ease: 'house' },
+          '<0.12',
         )
         .fromTo(
           meta,
           { autoAlpha: 0, y: 26 },
           { autoAlpha: 1, y: 0, duration: 1.1, stagger: 0.08 },
-          '-=1.35',
+          '<0.12',
         );
     }, el);
 
@@ -79,11 +83,7 @@ export default function Hero({ ready }) {
         ease: 'none',
         scrollTrigger: st,
       });
-      gsap.fromTo(
-        veil.current,
-        { opacity: 0 },
-        { opacity: 0.62, ease: 'none', scrollTrigger: st },
-      );
+      gsap.fromTo(veil.current, { opacity: 0 }, { opacity: 0.62, ease: 'none', scrollTrigger: st });
     }, root);
     return () => ctx.revert();
   }, [reduced]);
@@ -104,9 +104,10 @@ export default function Hero({ ready }) {
       >
         {/* Mounted only after the gate opens: the simulation must never sit in
             front of first paint. */}
+        {ready && <Filaments variant="paper" paused={paused} />}
         {ready && (
           <Suspense fallback={null}>
-            <HeroField active />
+            <HeroField active paused={paused} />
           </Suspense>
         )}
       </div>
@@ -125,16 +126,12 @@ export default function Hero({ ready }) {
       />
 
       {/* Type */}
-      <div data-hero-type className="gutter relative z-10 pb-[clamp(88px,12vh,140px)] pt-32 sm:pt-40">
-        <p
-          data-hero-meta
-          className="t-mono mb-[clamp(24px,5vh,56px)] max-w-[34ch] text-ash"
-          style={{ opacity: 0 }}
-        >
+      <div data-hero-type className="hero-layout gutter relative z-10">
+        <p data-hero-meta className="t-mono hero-discipline max-w-[30ch]" style={{ opacity: 0 }}>
           {identity.discipline}
         </p>
 
-        <h1 className="t-display" style={{ fontSize: 'clamp(58px, 15.4vw, 260px)' }}>
+        <h1 className="t-display" aria-label={identity.name}>
           {identity.headline.map((w) => (
             <span key={w} className="line-mask">
               <span data-hero-word className="word" style={{ display: 'block' }}>
@@ -144,12 +141,8 @@ export default function Hero({ ready }) {
           ))}
         </h1>
 
-        <div className="mt-[clamp(28px,5vh,64px)] flex flex-wrap items-end justify-between gap-8">
-          <p
-            data-hero-meta
-            className="t-lead max-w-[24ch] text-balance"
-            style={{ opacity: 0 }}
-          >
+        <div className="hero-base flex flex-wrap items-end justify-between gap-8">
+          <p data-hero-meta className="t-lead max-w-[32ch] text-pretty" style={{ opacity: 0 }}>
             {identity.proposition}
           </p>
 
@@ -159,7 +152,6 @@ export default function Hero({ ready }) {
             onClick={() => scrollTo('#work')}
             className="group flex items-center gap-4"
             style={{ opacity: 0 }}
-            {...cursorProps('hover')}
           >
             <span className="t-mono text-ash transition-colors duration-500 group-hover:text-ink">
               Selected work

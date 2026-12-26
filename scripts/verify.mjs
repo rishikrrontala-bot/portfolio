@@ -1,7 +1,9 @@
+import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { categories, projects } from '../src/data/site.js';
-const BASE = process.env.BASE || 'http://localhost:4173';
+const BASE = process.env.BASE || 'http://127.0.0.1:4173/';
 const OUT = new URL('../shots/', import.meta.url).pathname;
+mkdirSync(OUT, { recursive: true });
 const fails = [];
 const ok = (m) => console.log('  ✓', m);
 const bad = (m) => {
@@ -26,14 +28,14 @@ console.log('\n── colour contrast (WCAG 2.2 AA) ──');
 const pairs = [
   ['ink on bone (body)', '#100F0D', '#F4F1EA', 4.5],
   ['ink-soft on bone (paragraphs)', '#2A2724', '#F4F1EA', 4.5],
-  ['ash on bone (mono labels)', '#736D63', '#F4F1EA', 4.5],
+  ['ash on bone (mono labels)', '#59534B', '#F4F1EA', 4.5],
   ['terra-deep on bone (accent text)', '#B33F1C', '#F4F1EA', 4.5],
   ['bone on ink (dark sections)', '#F4F1EA', '#100F0D', 4.5],
-  ['terra on ink (footer link)', '#DA532C', '#100F0D', 4.5],
+  ['accent on ink (footer link)', '#ff8053', '#100F0D', 4.5],
   // bone at 55% over ink — the mono labels inside every dark section.
   ['bone/55 on ink (dark-section labels)', '#8D8B86', '#100F0D', 4.5],
-  // Non-text UI: the scroll-progress bar against the page.
-  ['terra on bone (progress bar, UI)', '#DA532C', '#F4F1EA', 3],
+  // A visible outline against the page.
+  ['terra on bone (focus ring)', '#DA532C', '#F4F1EA', 3],
 ];
 for (const [name, fg, bg, min] of pairs) {
   const r = ratio(hex(fg), hex(bg));
@@ -45,9 +47,10 @@ for (const [name, fg, bg, min] of pairs) {
 /* ── runtime checks ──────────────────────────────────────────────────────── */
 // CHROMIUM_PATH lets this run against any local Chromium build when
 // Playwright's own browser download is unavailable.
-const browser = await chromium.launch(
-  process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox'] } : {},
-);
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH,
+  args: ['--mute-audio'],
+});
 
 console.log('\n── reduced motion ──');
 {
@@ -58,12 +61,12 @@ console.log('\n── reduced motion ──');
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
   await page.goto(BASE, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(2500);
-  await page.locator('button[aria-label="Click & hold to enter the site"]').click();
+  await page.waitForTimeout(250);
+  await page.locator('button[aria-label="Enter portfolio"]').click();
   await page.waitForTimeout(1200);
 
   const gate = await page.evaluate(() => {
-    const pre = document.querySelector('[aria-label="Click & hold to enter the site"]');
+    const pre = document.querySelector('[aria-label="Enter portfolio"]');
     return !pre || !pre.offsetParent;
   });
   check(gate, 'entry gate opens on a single click', 'entry gate still blocking');
@@ -78,12 +81,14 @@ console.log('\n── reduced motion ──');
   await page.waitForTimeout(900);
   await page.screenshot({ path: `${OUT}a11y-reduced-motion.png` });
 
-  const faded = await page.evaluate(() => {
-    const words = [...document.querySelectorAll('[data-mw]')];
-    return words.length ? words.every((w) => parseFloat(getComputedStyle(w).opacity) > 0.9) : true;
-  });
-  check(faded, 'scrubbed statement is fully legible (no faded words)', 'statement words stuck faded');
-
+  const noMotion = await page.evaluate(
+    () =>
+      document
+        .getAnimations()
+        .filter((a) => a.playState === 'running' && a.effect.getTiming().iterations === Infinity)
+        .length === 0,
+  );
+  check(noMotion, 'no continuous CSS animation under reduced motion', 'Unexpected ongoing animation');
   check(errs.length === 0, 'no runtime errors', `page errors: ${errs.join('; ')}`);
   await page.close();
 }
@@ -92,15 +97,13 @@ console.log('\n── keyboard ──');
 {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(BASE, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(2600);
+  await page.waitForTimeout(250);
 
   // Enter via keyboard alone — tab until the hold button has focus.
   for (let i = 0; i < 6; i += 1) {
     await page.keyboard.press('Tab');
     const onGate = await page.evaluate(
-      () =>
-        document.activeElement?.getAttribute('aria-label') ===
-        'Click & hold to enter the site',
+      () => document.activeElement?.getAttribute('aria-label') === 'Enter portfolio',
     );
     if (onGate) break;
   }
@@ -109,7 +112,7 @@ console.log('\n── keyboard ──');
   await page.keyboard.up('Enter');
   await page.waitForTimeout(2200);
   const entered = await page.evaluate(() => {
-    const pre = document.querySelector('[aria-label="Click & hold to enter the site"]');
+    const pre = document.querySelector('[aria-label="Enter portfolio"]');
     return !pre || !pre.offsetParent;
   });
   check(entered, 'site can be entered with the keyboard alone', 'keyboard cannot pass the gate');
@@ -133,7 +136,11 @@ console.log('\n── keyboard ──');
   const hits = reach.filter(Boolean);
   check(hits.length >= 12, `${hits.length} focusable stops reached`, `only ${hits.length} focus stops`);
   const noRing = hits.filter((h) => !h.outline);
-  check(noRing.length === 0, 'every focused element shows a visible focus ring', `no focus ring on: ${noRing.map((h) => h.label).join(', ')}`);
+  check(
+    noRing.length === 0,
+    'every focused element shows a visible focus ring',
+    `no focus ring on: ${noRing.map((h) => h.label).join(', ')}`,
+  );
 
   await page.screenshot({ path: `${OUT}a11y-focus-ring.png` });
   await page.close();
@@ -143,13 +150,14 @@ console.log('\n── semantics & SEO ──');
 {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(BASE, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(2500);
-  await page.locator('button[aria-label="Click & hold to enter the site"]').click();
+  await page.waitForTimeout(250);
+  await page.locator('button[aria-label="Enter portfolio"]').hover();
   await page.mouse.down();
   await page.waitForTimeout(1300);
   await page.mouse.up();
   await page.waitForTimeout(2000);
 
+  check(!(await page.locator('.opening').count()), 'held gesture opens the page', 'hold failed');
   const doc = await page.evaluate(() => ({
     lang: document.documentElement.lang,
     title: document.title,
@@ -178,12 +186,20 @@ console.log('\n── semantics & SEO ──');
   const jumps = doc.headings.filter((v, i) => i && v - doc.headings[i - 1] > 1);
   check(jumps.length === 0, 'no skipped heading levels', `heading level jumps: ${jumps.length}`);
   check(doc.imgsNoAlt === 0, 'no <img> without alt', `${doc.imgsNoAlt} images missing alt`);
-  check(doc.unlabelledButtons === 0, 'every button has an accessible name', `${doc.unlabelledButtons} buttons unlabelled`);
-  check(doc.landmarks.main >= 1 && doc.landmarks.footer >= 1, `landmarks: ${JSON.stringify(doc.landmarks)}`, `landmarks incomplete: ${JSON.stringify(doc.landmarks)}`);
+  check(
+    doc.unlabelledButtons === 0,
+    'every button has an accessible name',
+    `${doc.unlabelledButtons} buttons unlabelled`,
+  );
+  check(
+    doc.landmarks.main >= 1 && doc.landmarks.footer >= 1,
+    `landmarks: ${JSON.stringify(doc.landmarks)}`,
+    `landmarks incomplete: ${JSON.stringify(doc.landmarks)}`,
+  );
   check(doc.jsonld, 'structured data (JSON-LD) present', 'no JSON-LD');
 
   // No horizontal overflow at any breakpoint.
-  for (const w of [375, 390, 768, 1024, 1440, 1920]) {
+  for (const w of [320, 375, 390, 640, 768, 861, 1024, 1440, 1920]) {
     await page.setViewportSize({ width: w, height: 900 });
     await page.waitForTimeout(700);
     const over = await page.evaluate(
@@ -196,12 +212,15 @@ console.log('\n── semantics & SEO ──');
 
 console.log('\n── work index: five categories ──');
 {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'reduce',
+  });
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
   await page.goto(BASE, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(2500);
-  await page.locator('button[aria-label="Click & hold to enter the site"]').click();
+  await page.waitForTimeout(250);
+  await page.locator('button[aria-label="Enter portfolio"]').click();
   await page.waitForTimeout(1200);
 
   const work = page.locator('#work');
@@ -215,15 +234,25 @@ console.log('\n── work index: five categories ──');
   );
 
   const tiles = () => work.locator('ul.grid > li').count();
-  check((await tiles()) === projects.length, `All shows ${projects.length} projects`, `All shows ${await tiles()}`);
+  check(
+    (await tiles()) === projects.length,
+    `All shows ${projects.length} projects`,
+    `All shows ${await tiles()}`,
+  );
 
   for (const c of categories) {
     await work.getByRole('button', { name: c, exact: true }).click();
     await page.waitForTimeout(250);
     const want = projects.filter((p) => p.category === c).length;
     const got = await tiles();
-    const pressed = await work.getByRole('button', { name: c, exact: true }).getAttribute('aria-pressed');
-    check(got === want && pressed === 'true', `“${c}” shows its ${want} projects`, `“${c}” shows ${got}, expected ${want} (pressed=${pressed})`);
+    const pressed = await work
+      .getByRole('button', { name: c, exact: true })
+      .getAttribute('aria-pressed');
+    check(
+      got === want && pressed === 'true',
+      `“${c}” shows its ${want} projects`,
+      `“${c}” shows ${got}, expected ${want} (pressed=${pressed})`,
+    );
   }
   await work.getByRole('button', { name: 'All', exact: true }).click();
 
@@ -233,18 +262,30 @@ console.log('\n── work index: five categories ──');
     const card = work.locator('ul.grid > li').nth(projects.indexOf(multi));
     const cardLinks = await card.locator('a[target="_blank"]').count();
     const primary = multi.links.filter((l) => !l.secondary).length;
-    check(cardLinks === primary, `${multi.title} card shows ${primary} primary links`, `${multi.title} card shows ${cardLinks} links, expected ${primary}`);
+    check(
+      cardLinks === primary,
+      `${multi.title} card shows ${primary} primary links`,
+      `${multi.title} card shows ${cardLinks} links, expected ${primary}`,
+    );
 
     await page.goto(`${BASE}#/work/${multi.slug}`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1500);
     const pageLinks = await page.locator('article a[target="_blank"]').count();
-    check(pageLinks === multi.links.length, `${multi.title} page lists all ${multi.links.length} links`, `${multi.title} page lists ${pageLinks} links`);
+    check(
+      pageLinks === multi.links.length,
+      `${multi.title} page lists all ${multi.links.length} links`,
+      `${multi.title} page lists ${pageLinks} links`,
+    );
 
     // Its category chip leads back to the index, filtered to that category.
-    await page.getByRole('button', { name: `More ${multi.category} projects` }).click();
+    await page.getByRole('link', { name: `More ${multi.category} projects` }).click();
     await page.waitForTimeout(1800);
     const active = await page.locator('#work button[aria-pressed="true"]').textContent();
-    check(active?.trim() === multi.category, `category chip returns to “${multi.category}”, pre-filtered`, `category chip returned to “${active}”`);
+    check(
+      active?.trim() === multi.category,
+      `category chip returns to “${multi.category}”, pre-filtered`,
+      `category chip returned to “${active}”`,
+    );
   }
 
   // Overflow with the chip row at phone width, where it has to wrap.
@@ -252,22 +293,31 @@ console.log('\n── work index: five categories ──');
   for (const w of [320, 375]) {
     await page.setViewportSize({ width: w, height: 800 });
     await page.waitForTimeout(500);
-    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const over = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
     check(over <= 1, `chips wrap cleanly at ${w}px`, `overflow ${over}px at ${w}px`);
   }
 
-  check(errs.length === 0, 'no runtime errors across index, filter and project page', `page errors: ${errs.join('; ')}`);
+  check(
+    errs.length === 0,
+    'no runtime errors across index, filter and project page',
+    `page errors: ${errs.join('; ')}`,
+  );
   await page.close();
 }
 
 console.log('\n── world plane ──');
 {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'reduce',
+  });
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
   await page.goto(BASE, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(2500);
-  await page.locator('button[aria-label="Click & hold to enter the site"]').click();
+  await page.waitForTimeout(250);
+  await page.locator('button[aria-label="Enter portfolio"]').click();
   await page.waitForTimeout(1200);
   await page.evaluate(() => document.getElementById('world').scrollIntoView());
   await page.waitForTimeout(800);
@@ -288,7 +338,13 @@ console.log('\n── world plane ──');
         }
       });
       return {
-        slugs: [...new Set([...wrap.querySelectorAll('a[href*="/work/"]')].map((a) => a.getAttribute('href').split('/').pop()))],
+        slugs: [
+          ...new Set(
+            [...wrap.querySelectorAll('a[href*="/work/"]')].map((a) =>
+              a.getAttribute('href').split('/').pop(),
+            ),
+          ),
+        ],
         left: Math.min(...rects.map((r) => r.left)) - w.left,
         right: Math.max(...rects.map((r) => r.right)) - w.right,
         top: Math.min(...rects.map((r) => r.top)) - w.top,
@@ -307,7 +363,12 @@ console.log('\n── world plane ──');
 
   // The plane must cover its window edge to edge at any width; it used to
   // leave a blank band on screens wider than four tiles.
-  for (const [w, h] of [[390, 844], [1440, 900], [1920, 1080], [2560, 1300]]) {
+  for (const [w, h] of [
+    [390, 844],
+    [1440, 900],
+    [1920, 1080],
+    [2560, 1300],
+  ]) {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForTimeout(600);
     const r = await plane();
@@ -316,7 +377,11 @@ console.log('\n── world plane ──');
       `tiles cover the plane edge to edge at ${w}px`,
       `blank band at ${w}px (left ${r.left}, right ${r.right}, top ${r.top}, bottom ${r.bottom})`,
     );
-    check(r.textOver.length === 0, `no text spills out of a tile at ${w}px`, `text spills out at ${w}px: ${r.textOver.join('; ')}`);
+    check(
+      r.textOver.length === 0,
+      `no text spills out of a tile at ${w}px`,
+      `text spills out at ${w}px: ${r.textOver.join('; ')}`,
+    );
   }
 
   // Keyboard: focusing a project far off-screen brings it into the middle,
@@ -335,8 +400,16 @@ console.log('\n── world plane ──');
       inside: a.left >= w.left && a.right <= w.right && a.top >= w.top && a.bottom <= w.bottom,
     };
   });
-  check(focus.scrolled === 0, 'focusing a tile does not scroll the plane', `plane scrolled by ${focus.scrolled}px on focus`);
-  check(focus.inside, `focused tile (${last.title}) is brought fully into view`, `focused tile ${last.title} is outside the plane`);
+  check(
+    focus.scrolled === 0,
+    'focusing a tile does not scroll the plane',
+    `plane scrolled by ${focus.scrolled}px on focus`,
+  );
+  check(
+    focus.inside,
+    `focused tile (${last.title}) is brought fully into view`,
+    `focused tile ${last.title} is outside the plane`,
+  );
 
   check(errs.length === 0, 'no runtime errors on the plane', `page errors: ${errs.join('; ')}`);
   await page.close();

@@ -14,7 +14,7 @@ export default {
           soft: '#2A2724',
           mute: '#57524A',
         },
-        ash: "#736D63",
+        ash: "#59534B",
         terra: {
           DEFAULT: '#DA532C',
           deep: '#B33F1C',

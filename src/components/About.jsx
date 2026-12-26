@@ -1,56 +1,92 @@
-import { about, capabilities } from '../data/site';
-import { Reveal, FadeUp, DrawRule } from './Reveal';
-import Marquee from './Marquee';
+import { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { about } from '../data/site';
+import Encoder from './Encoder';
+import { Reveal } from './Reveal';
 
+// The same family of ink lines from the entrance traces the missed eight minutes.
+function Eight() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const svg = ref.current;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          svg.classList.add('drawn');
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.16 },
+    );
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <svg className="eight" ref={ref} viewBox="0 0 320 380" fill="none" aria-hidden="true">
+      {Array.from({ length: 36 }, (_, i) => {
+        const t = i / 35;
+        const d =
+          'M162 179 C ' +
+          (23 - t * 26) +
+          ' ' +
+          (93 - t * 69) +
+          ' ' +
+          (171 + 156 * t) +
+          ' ' +
+          (-22 + 38 * t) +
+          ' ' +
+          (199 + 55 * t) +
+          ' ' +
+          (67 + 28 * t) +
+          ' S ' +
+          (48 - 31 * t) +
+          ' ' +
+          (266 + 121 * t) +
+          ' ' +
+          (132 + 37 * t) +
+          ' ' +
+          (317 - 14 * t) +
+          ' C ' +
+          (284 + t * 17) +
+          ' ' +
+          (364 - 52 * t) +
+          ' ' +
+          (210 + t * 43) +
+          ' ' +
+          (217 - t * 34) +
+          ' 162 179';
+        return (
+          <path
+            key={i}
+            pathLength="1"
+            style={{ '--delay': i * 10 + 'ms' }}
+            d={d}
+            strokeWidth={i % 7 === 0 ? 1.8 : 0.94}
+            opacity={0.44 + t * 0.54}
+          />
+        );
+      })}
+    </svg>
+  );
+}
 export default function About() {
   return (
-    <section id="about" className="relative py-[clamp(88px,15vh,180px)]" aria-label="About">
-      <div className="gutter">
-        <p className="t-mono mb-[clamp(28px,5vh,64px)] text-ash">{about.kicker}</p>
-
-        <Reveal
-          as="h2"
-          lines={about.title}
-          className="t-display"
-          stagger={0.05}
-          style={{ fontSize: 'clamp(38px, 9vw, 150px)' }}
-        />
-
-        <div className="mt-[clamp(40px,8vh,110px)] grid gap-[clamp(32px,6vw,96px)] lg:grid-cols-[1.15fr_0.85fr]">
-          <div className="max-w-[62ch]">
-            {about.paragraphs.map((p, i) => (
-              <FadeUp as="p" key={i} className="t-body mb-6 last:mb-0" delay={i * 0.04}>
-                {p}
-              </FadeUp>
-            ))}
-          </div>
-
-          <div className="lg:pt-2">
-            <DrawRule className="mb-7" />
-            <dl>
-              {about.facts.map(([k, v], i) => (
-                <FadeUp
-                  key={k}
-                  className="flex items-start justify-between gap-8 border-b border-ink/12 py-4"
-                  delay={i * 0.05}
-                >
-                  <dt className="t-mono shrink-0 text-ash">{k}</dt>
-                  <dd className="text-right text-[15px] font-medium leading-snug tracking-tighter">
-                    {v}
-                  </dd>
-                </FadeUp>
-              ))}
-            </dl>
-          </div>
-        </div>
+    <section id="about" className="gutter biography" aria-labelledby="bio-title">
+      <p className="t-mono">{about.kicker}</p>
+      <div id="bio-title">
+        <Reveal as="h2" lines={about.title} className="t-display" />
+        <Eight />
       </div>
-
-      <div className="mt-[clamp(56px,10vh,130px)] border-y border-ink/12 py-5">
-        <Marquee
-          items={capabilities}
-          speed={34}
-          itemClassName="font-display text-[clamp(20px,2.6vw,40px)] font-semibold uppercase tracking-tighter"
-        />
+      <div className="about-grid">
+        <div className="bio-copy">
+          {about.paragraphs.map((p) => (
+            <p key={p}>{p}</p>
+          ))}
+          <Link id="about-earshot" to="/work/earshot" state={{ from: 'about' }}>
+            How Earshot works <span aria-hidden="true">↗</span>
+          </Link>
+        </div>
+        <Encoder />
       </div>
     </section>
   );

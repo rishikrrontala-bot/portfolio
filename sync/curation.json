@@ -1,5 +1,5 @@
 {
-  "reviewed": "2026-11-23",
+  "reviewed": "2026-12-26",
   "policy": "Every public repo in sync/github.json is either linked from a project in src/data/site.js or listed under `excluded` with the reason. `npm test` reports any repo that is neither. A placeholder leaves this list when its README documents a working build.",
   "excluded": {
     "ledgevale": "Downloads repo for Ledge Vale, a Mac app whose source is private. Nothing to download yet — no releases, and the site lists the version as pending with checkout and the trial not live. Becomes a project, linked by its site only, when it ships.",
@@ -14,7 +14,9 @@
     "ml-build-challenge-3": "Placeholder: the ML Empowerment entry, Withheld, lives in gibc-v2.",
     "next-founders": "Placeholder: the Next Founders entry, Patchline Lab, lives in patchline-lab.",
     "practicetocreate": "Placeholder: a draft brief, nothing built yet.",
-    "univabio": "Placeholder: the UnivaBio entry, Patchline, lives in patchline."
+    "univabio": "Placeholder: the UnivaBio entry, Patchline, lives in patchline.",
+    "Jarvis-Deck": "The public repository contains a title-only README and no working build.",
+    "airpointer": "A ready-to-install distribution of Andy Gao’s AirPointer with setup and packaging work. The main project list is reserved for original builds."
   },
   "privateLiveOnly": {
     "elsewhen": "Private repository. Linked by its live app and demo video only.",

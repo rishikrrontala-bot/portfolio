@@ -1,9 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import Lenis from 'lenis';
 import { gsap, ScrollTrigger } from './gsap';
 
-export const useIsoLayoutEffect =
-  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+export const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 /* ── environment ─────────────────────────────────────────────────────────── */
 
@@ -23,9 +22,6 @@ export function useMediaQuery(query) {
 
 export const useReducedMotion = () => useMediaQuery('(prefers-reduced-motion: reduce)');
 export const useIsDesktop = () => useMediaQuery('(min-width: 1024px)');
-/** A real pointer — not a touchscreen. Gates the cursor + magnetics. */
-export const useFinePointer = () => useMediaQuery('(hover: hover) and (pointer: fine)');
-
 /** Real viewport height on mobile, where 100vh lies about the toolbar. */
 export function useViewportUnit() {
   useEffect(() => {
@@ -84,71 +80,11 @@ export function scrollTo(target, opts = {}) {
   const el = typeof target === 'string' ? document.querySelector(target) : target;
   if (!el) return;
   if (l) l.scrollTo(el, { offset: 0, duration: 1.4, ...opts });
-  else el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-/* ── magnetic pointer attraction ─────────────────────────────────────────── */
-
-export function useMagnetic({ strength = 0.32, radius = 1.5, disabled = false } = {}) {
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || disabled) return undefined;
-
-    const xTo = gsap.quickTo(el, 'x', { duration: 0.9, ease: 'house' });
-    const yTo = gsap.quickTo(el, 'y', { duration: 0.9, ease: 'house' });
-
-    const onMove = (e) => {
-      const r = el.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
-      const dx = e.clientX - cx;
-      const dy = e.clientY - cy;
-      const within =
-        Math.abs(dx) < (r.width * radius) / 2 + 40 &&
-        Math.abs(dy) < (r.height * radius) / 2 + 40;
-      if (within) {
-        xTo(dx * strength);
-        yTo(dy * strength);
-      } else {
-        xTo(0);
-        yTo(0);
-      }
-    };
-    const onLeave = () => {
-      xTo(0);
-      yTo(0);
-    };
-
-    window.addEventListener('mousemove', onMove, { passive: true });
-    window.addEventListener('mouseleave', onLeave);
-    return () => {
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseleave', onLeave);
-      gsap.killTweensOf(el);
-    };
-  }, [strength, radius, disabled]);
-
-  return ref;
-}
-
-/* ── cursor state bus ────────────────────────────────────────────────────── */
-
-const cursorListeners = new Set();
-export function setCursor(state) {
-  cursorListeners.forEach((fn) => fn(state));
-}
-export function onCursor(fn) {
-  cursorListeners.add(fn);
-  return () => cursorListeners.delete(fn);
-}
-/** Spread onto any element to change the cursor while hovering it. */
-export function cursorProps(mode = 'hover', label = '') {
-  return {
-    onMouseEnter: () => setCursor({ mode, label }),
-    onMouseLeave: () => setCursor({ mode: 'default', label: '' }),
-  };
+  else
+    el.scrollIntoView({
+      behavior: opts.immediate || mq('(prefers-reduced-motion: reduce)') ? 'instant' : 'smooth',
+      block: 'start',
+    });
 }
 
 /* ── misc ────────────────────────────────────────────────────────────────── */

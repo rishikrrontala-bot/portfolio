@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import PageShell from '../components/PageShell';
 import { Reveal } from '../components/Reveal';
-import { cursorProps } from '../lib/hooks';
 
 export default function NotFound() {
   return (
@@ -19,14 +18,11 @@ export default function NotFound() {
           trigger="mount"
           delay={0.5}
         />
-        <p className="t-body mt-8 max-w-[46ch]">
-          The page you asked for does not exist — which is at least an unambiguous answer, and
-          those are rare around here.
-        </p>
+        <p className="t-body mt-8 max-w-[46ch]">I couldn’t find this page. Try the project index.</p>
         <Link
           to="/"
+          state={{ section: 'work' }}
           className="t-mono mt-10 inline-block w-max border-b border-terra pb-1 text-terra-deep"
-          {...cursorProps('hover')}
         >
           Back to index
         </Link>
