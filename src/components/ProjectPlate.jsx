@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import blackoutCover from '../assets/work/blackout.jpg';
+import islandCover from '../assets/work/dynamic-island.jpg';
+import lintCover from '../assets/work/slop-lint.jpg';
 import docminCover from '../assets/work/docmin.jpg';
 import snowballCover from '../assets/work/snowball-siege.jpg';
 import anxietyCover from '../assets/work/anxiety-guide.jpg';
@@ -24,13 +26,14 @@ import stillwarmCover from '../assets/work/stillwarm.jpg';
 import submitlineCover from '../assets/work/submitline.jpg';
 import withheldCover from '../assets/work/withheld.jpg';
 
-/* A screen from each project, 1600×1000 (8:5) — the first thing a visitor to
-   that project would actually see. The list, map and gallery share the same source files. A
+/* A 1600×1000 (8:5) capture from each project or its labeled browser preview. The list, map and gallery share the same source files. A
    project without one falls through to the generated plate below. Sample
    data in a screenshot is only ever data the app itself labels as such.
    `npm test` checks every key here is a real slug with a file behind it. */
 const covers = {
   blackout: blackoutCover,
+  'dynamic-island': islandCover,
+  'slop-lint': lintCover,
   docmin: docminCover,
   'snowball-siege': snowballCover,
   saksi: saksiCover,

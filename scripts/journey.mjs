@@ -39,13 +39,22 @@ try {
   let links = 0;
   for (const project of projects) {
     const id = '#open-' + project.slug;
+    await p.locator(id + ' img').evaluate((el) => {
+      el.loading = 'eager';
+      return el.decode();
+    });
     await p.locator(id).click();
     await p.locator('.project-title').waitFor();
     assert.equal(await p.locator('.project-title').getAttribute('aria-label'), project.title);
-    await p
-      .locator('.project-evidence img')
-      .first()
-      .evaluate((el) => el.decode());
+    if (project.demo) {
+      await p.getByRole('button', { name: project.demo, exact: true }).click();
+      await p.locator('#demo:focus').waitFor();
+      assert.ok((await p.locator('#demo button').count()) >= 2);
+    } else
+      await p
+        .locator('.project-evidence img')
+        .first()
+        .evaluate((el) => el.decode());
     const found = await p
       .locator('article a[target]')
       .evaluateAll((list) => list.map((a) => a.getAttribute('href')));

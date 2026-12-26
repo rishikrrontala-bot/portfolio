@@ -19,6 +19,7 @@
     "airpointer": "A ready-to-install distribution of Andy Gao’s AirPointer with setup and packaging work. The main project list is reserved for original builds."
   },
   "privateLiveOnly": {
+    "dynamic-island": "The portfolio includes a browser preview of the standalone Mac timer. The repository and app build stay private.",
     "elsewhen": "Private repository. Linked by its live app and demo video only.",
     "stillwarm": "Private repository. Linked by its live app only."
   }

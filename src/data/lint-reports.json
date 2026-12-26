@@ -1,0 +1,26 @@
+[
+  {
+    "title": "Coffee ad",
+    "score": 100,
+    "rules": [
+      "Arrows repeated across calls to action",
+      "Interpuncts separating words",
+      "Repeated small uppercase eyebrow labels",
+      "Large warm cream background",
+      "Exactly one italic word in a headline",
+      "Decorative sparkle symbols or named icons",
+      "Blurred decoration near the hero",
+      "Instrument Serif font declaration",
+      "Colored left-border accents",
+      "Three sibling icon cards in one row",
+      "Rounded pill immediately above a headline",
+      "Marketing copy using the word real",
+      "Repeated numbered section labels"
+    ]
+  },
+  {
+    "title": "Library",
+    "score": 0,
+    "rules": []
+  }
+]

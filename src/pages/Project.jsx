@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { identity, projects } from '../data/site';
+import { ProjectDemo } from '../components/ProjectDemo';
+import { scrollTo } from '../lib/hooks';
 import Contact from '../components/Contact';
 import Encoder from '../components/Encoder';
 import PageShell from '../components/PageShell';
@@ -198,11 +200,26 @@ export default function Project() {
               <p className="project-kicker t-mono">{project.kicker}</p>
               <p className="project-lead">{project.lead}</p>
             </div>
-            <ProjectLinks links={project.links} />
+            {project.demo ? (
+              <div className="project-links">
+                <button
+                  type="button"
+                  className="project-primary"
+                  onClick={() => {
+                    document.getElementById('demo')?.focus({ preventScroll: true });
+                    scrollTo('#demo', { duration: 0.62 });
+                  }}
+                >
+                  {project.demo}
+                </button>
+              </div>
+            ) : (
+              <ProjectLinks links={project.links} />
+            )}
           </div>
         </header>
 
-        <ProjectCover key={slug} project={project} />
+        {project.demo ? <ProjectDemo slug={slug} /> : <ProjectCover key={slug} project={project} />}
 
         <div className="project-details gutter">
           <div className="project-story">

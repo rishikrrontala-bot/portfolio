@@ -103,8 +103,15 @@ for (const p of projects) {
     assert.ok(Number.isInteger(p.hue) && p.hue >= 0 && p.hue < 360, `hue ${p.hue}`);
   });
 
-  test(`${p.slug}: links are real, labelled once, with one on the card`, () => {
-    assert.ok(Array.isArray(p.links) && p.links.length > 0, 'no links');
+  test(`${p.slug}: project action opens a preview or a labeled HTTPS destination`, () => {
+    assert.ok(Array.isArray(p.links));
+    if (p.demo) {
+      assert.ok(['dynamic-island', 'slop-lint'].includes(p.slug), 'unsupported embedded demo');
+      assert.ok(p.demo.trim().length > 0, 'no demo label');
+      assert.equal(p.links.length, 0, 'embedded demo is the project action');
+      return;
+    }
+    assert.ok(p.links.length > 0, 'no links');
     assert.ok(p.links.some((l) => !l.secondary), 'every link is secondary, so the card shows none');
     const labels = p.links.map((l) => l.label);
     assert.equal(new Set(labels).size, labels.length, 'two links share a label');

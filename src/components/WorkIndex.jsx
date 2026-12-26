@@ -116,6 +116,18 @@ function WorkRows({ shown, active, view, onSelect }) {
             </div>
           </Link>
           <ul className="work-row-links" aria-label={`${project.title} project links`}>
+            {project.demo && (
+              <li>
+                <Link
+                  id={'demo-' + project.slug}
+                  to={'/work/' + project.slug}
+                  state={{ from: 'work', section: 'demo' }}
+                  onClick={() => onSelect(project.slug)}
+                >
+                  {project.demo}
+                </Link>
+              </li>
+            )}
             {project.links
               .filter((link) => !link.secondary)
               .map((link) => (

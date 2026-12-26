@@ -1,6 +1,6 @@
 # Rishik Rontala's portfolio
 
-The portfolio opens with an ink field you can click or hold. It leads to a small rehearsal of BLACKOUT, an index of 24 projects, a draggable Atlas, and a silent Earshot encoder.
+The portfolio opens with an ink field you can click or hold. It leads to a small rehearsal of BLACKOUT, an index of 26 projects, a draggable Atlas, and a silent Earshot encoder.
 
 ## Run locally
 
@@ -25,6 +25,7 @@ npm run build:single
 npx playwright install chromium
 node scripts/journey.mjs
 node scripts/cursor.mjs
+node scripts/local-demos.mjs
 npm run preview
 ```
 
@@ -46,7 +47,7 @@ The browser scripts expect Chromium. Set `CHROMIUM_PATH` to use an existing exec
 
 Start with `src/data/site.js` for the introduction, project stories, credits, categories and links. The list sorts by date. Each slug gets a route such as `#/work/blackout`. Add a 1600 × 1000 JPEG under `src/assets/work/` and register it in `src/components/ProjectPlate.jsx`. The preview, contact sheet, Atlas and project page share the image. A generated plate covers failed loads.
 
-The weekly workflow in `.github/workflows/github-sync.yml` updates the public repository snapshot in `sync/github.json`. Check the README, working build and evidence before listing a new project. Track exclusions in `sync/curation.json`. Link private projects through public demos only. Keep prototype and submission status accurate.
+The weekly workflow in `.github/workflows/github-sync.yml` updates the public repository snapshot in `sync/github.json`. Check the README, working build and evidence before listing a new project. Track exclusions in `sync/curation.json`. Link private projects through public demos only. Standalone builds with no public host can use an embedded preview in `ProjectDemo.jsx` and a `demo` label in the catalog. Keep prototype and submission status accurate.
 
 See [DESIGN.md](DESIGN.md) for the motion and layout decisions and [LIMITATIONS.md](LIMITATIONS.md) for the boundaries of the two demonstrations. Archivo and JetBrains Mono ship locally with their licenses in `public/licenses/`.
 

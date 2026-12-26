@@ -44,7 +44,7 @@ export const categories = ['AI & ML', 'Health & Science', 'Education', 'Tools', 
 // newest first by `date` (YYYY-MM-DD, when it was finished or submitted) and
 // numbers them, so `index` and `year` are never written by hand.
 //
-// `links` is a list of { label, href } — at least one. A link marked
+// Projects have public links or an interactive demo inside the portfolio. A link marked
 // `secondary: true` appears only on the project page, not on the index card —
 // for projects with more than one demo or repository.
 const work = [
@@ -110,6 +110,62 @@ const work = [
       { label: 'Play the game', href: 'https://rishikrrontala-bot.github.io/Snowball--Seige/' },
       { label: 'GitHub', href: 'https://github.com/rishikrrontala-bot/Snowball--Seige' },
     ],
+  },
+  {
+    slug: 'dynamic-island',
+    title: 'Dynamic Island',
+    titleLines: ['Dynamic', 'Island'],
+    kicker: 'Standalone Mac app',
+    date: '2026-12-13',
+    role: 'I built the Mac app and its notch controls.',
+    status: 'Completed prototype',
+    category: 'Tools',
+    hue: 265,
+    summary: 'Hover at the top of your Mac to check a timer, change tracks or put a file aside.',
+    lead: 'I wanted to see how much time I had left without leaving the window I was working in.',
+    body: [
+      'I put a focus timer in the space around the camera on my Mac. Move the pointer up there and the controls open. Move away and the island folds back up. On a display without a notch, the same spot at the top still works.',
+      'Getting the timing right took a few tries. The island waits 50 milliseconds before it opens, just long enough to ignore a pointer passing through. When you leave, it starts closing immediately. The timer keeps counting even when the Mac goes to sleep.',
+      'I also added playback controls, battery and Bluetooth status, and a shelf for files. Dropping a file there moves it into local storage. Put Back returns it to its original folder.',
+    ],
+    notes:
+      'The browser preview recreates the timer controls and runs while this page is open. The native build uses Swift and SwiftUI on macOS 13 or later. I build and sign it locally.',
+    highlights: [
+      ['Platform', 'macOS 13 or later'],
+      ['Timer presets', '5, 15, 25 and 45 minutes'],
+      ['Stack', 'Swift and SwiftUI'],
+      ['Distribution', 'Local standalone build'],
+    ],
+    demo: 'Try the focus timer',
+    links: [],
+  },
+  {
+    slug: 'slop-lint',
+    title: 'slop-lint',
+    titleLines: ['slop-lint'],
+    kicker: 'Landing page linter / JARVIS Builds',
+    date: '2026-12-10',
+    role: 'I built the command-line tool, its rules and the two test pages.',
+    status: 'Completed prototype',
+    category: 'Tools',
+    hue: 62,
+    summary: 'Find repeated design choices on a landing page and see exactly where they show up.',
+    lead: 'One arrow on a button looks fine. Why does every button on the page have one?',
+    body: [
+      'I kept seeing the same details together. A pill above the headline, one word in italics, then three matching cards. I wrote a command-line tool that opens the page in Chromium and marks the elements that match each rule.',
+      'To check it, I made two pages. I crammed every pattern I could into a coffee ad. The library page just lists its hours and a contact link. The linter caught all 13 patterns on the ad and none on the library page.',
+      'The score goes up as different patterns pile up. It can’t tell me who made the page or whether the design works. That’s why I included the marked screenshot and the evidence for each match.',
+    ],
+    notes:
+      'Each rule adds its weight once. After the second match, each additional rule adds two more points, up to 100. The tool inspects one desktop view and skips content inside iframes and canvas drawings.',
+    highlights: [
+      ['Input', 'A URL or a local HTML file'],
+      ['Output', 'Terminal report, JSON and annotated PNG'],
+      ['Checks', '13 design patterns'],
+      ['Stack', 'Node.js, TypeScript and Playwright'],
+    ],
+    demo: 'Compare the reports',
+    links: [],
   },
   {
     slug: 'docmin',

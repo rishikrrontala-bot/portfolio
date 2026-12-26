@@ -4,3 +4,6 @@
 - Earshot encodes a short message in the browser. The chart shows frequencies and duration. The portfolio stays silent and never uses the microphone. To test acoustic transmission, open the linked Earshot app on two devices.
 - The standalone file includes the fonts, images, code and project descriptions. External demonstrations depend on their hosts and may require a particular device, an account or permission. JavaScript is required for the interactions. With scripts disabled the page offers GitHub and email links.
 - Browser checks use Chromium with desktop and emulated phone viewports. Physical phones and headsets were outside this verification pass.
+
+- Dynamic Island demonstrates the timer in a browser. This preview does not access desktop files, media controls or system services. The timer resets when you leave the page.
+- The slop-lint comparison uses saved output from the two bundled HTML fixtures. It checks visual patterns and cannot establish authorship. No URL is sent to a server.
