@@ -1,4 +1,5 @@
 import Filaments from './Filaments';
+import NameLens from './NameLens';
 import { useArtwork } from '../lib/artwork';
 import { useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import { gsap } from '../lib/gsap';
@@ -115,19 +116,7 @@ export default function Hero({ phase }) {
 
       {/* Type */}
       <div data-hero-type className="hero-layout gutter relative z-10">
-        <p data-hero-meta className="t-mono hero-discipline max-w-[30ch]">
-          {identity.discipline}
-        </p>
-
-        <h1 className="t-display" aria-label={identity.name}>
-          {identity.headline.map((w) => (
-            <span key={w} className="line-mask">
-              <span data-hero-word className="word" style={{ display: 'block' }}>
-                {w}
-              </span>
-            </span>
-          ))}
-        </h1>
+        <NameLens available={inside} still={paused || reduced} />
 
         <div className="hero-base flex flex-wrap items-end justify-between gap-8">
           <p data-hero-meta className="t-lead max-w-[32ch] text-pretty">

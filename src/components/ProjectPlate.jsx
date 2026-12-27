@@ -27,8 +27,8 @@ import submitlineCover from '../assets/work/submitline.jpg';
 import withheldCover from '../assets/work/withheld.jpg';
 
 /* A 1600×1000 (8:5) capture from each project or its labeled browser preview. The list, map and gallery share the same source files. A
-   project without one falls through to the generated plate below. Sample
-   data in a screenshot is only ever data the app itself labels as such.
+   project without one falls through to the generated plate below. Native SwiftUI previews
+   use labeled sample data.
    `npm test` checks every key here is a real slug with a file behind it. */
 const covers = {
   blackout: blackoutCover,
@@ -149,6 +149,7 @@ export default function ProjectPlate({
           loading={alt ? 'eager' : 'lazy'}
           decoding="async"
           className="absolute inset-0 h-full w-full object-cover"
+          style={project.slug === 'dynamic-island' ? {objectPosition: 'center top'} : undefined}
         />
       ) : (
         <svg

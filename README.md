@@ -15,6 +15,8 @@ The development server prints its URL. You can also hold the drawing, press Ente
 
 Select projects by title, step through previews or use the contact sheet. Atlas accepts pointer drags, horizontal touch gestures and direction buttons. Browser Back returns to the previous selection. The menu goes straight to the index, Atlas, About or Contact. The page respects reduced motion and the pause button stops the moving artwork.
 
+Move over the homepage lettering or choose **Reveal projects**. On the Dynamic Island page, choose **Explore the island** and try the side buttons. **Enlarge** makes the app easier to inspect on a phone. In Earshot, type a few words and choose **Save print** to download a drawing based on the encoded tones. The artwork is generated on the device.
+
 ## Check the build
 
 ```sh
@@ -27,6 +29,7 @@ node scripts/journey.mjs
 node scripts/cursor.mjs
 node scripts/entrance.mjs
 node scripts/local-demos.mjs
+node scripts/island-cover.mjs
 npm run preview
 ```
 

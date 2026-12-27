@@ -17,8 +17,7 @@ try {
     page.setDefaultTimeout(9500);
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(base, { timeout: 26000, waitUntil: 'domcontentloaded' });
-    const act = (selector) =>
-      width < 500 ? page.locator(selector).tap() : page.locator(selector).click();
+    const act = (selector) => (width < 500 ? page.locator(selector).tap() : page.locator(selector).click());
     await act('.gate-work');
     await page.locator('.work-count').filter({ hasText: '26 projects' }).waitFor();
     assert.equal(await page.locator('.atlas-project').count(), 26);
@@ -35,6 +34,31 @@ try {
         'Horizontal spill',
       );
       if (slug === 'dynamic-island') {
+        const still = page.locator('.native-still');
+        if (width < 500) {
+          assert.ok(await page.locator('.island-touch-tip').isVisible());
+          await act('.island-adjust button:last-child');
+          const pane = page.locator('.island-window');
+          assert.ok(await pane.evaluate((n) => {
+            n.scrollLeft = n.scrollWidth;
+            return n.scrollLeft > 0;
+          }));
+          await act('.island-adjust button:last-child');
+          assert.equal(await pane.evaluate((n) => n.scrollLeft), 0);
+        }
+        for (const [choice, alt] of [
+          ['Now', 'Claude Code'],
+          ['Shelf', 'drop area'],
+          ['Devices', 'speakers'],
+          ['Agents', 'seven-day'],
+          ['Edit widgets', 'Editable'],
+          ['Focus timer', 'timer widget'],
+        ]) {
+          await act('.island-views button:has-text("' + choice + '")');
+          await still.evaluate((n) => n.decode());
+          assert.equal(await still.evaluate((n) => n.naturalWidth), 2172);
+          assert.ok((await still.getAttribute('alt')).includes(alt));
+        }
         const label = () => page.locator('[role=timer]').textContent();
         assert.equal(await label(), '25:00');
         await act('.island-presets button:first-child');

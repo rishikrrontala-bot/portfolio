@@ -1,0 +1,73 @@
+.earshot-encoder {
+  container: earshot / inline-size;
+}
+
+.earshot-studio {
+  display: grid;
+  gap: clamp(18px, 2vw, 36px);
+  align-items: start;
+}
+
+.earshot-instrument,
+.earshot-print-figure {
+  min-width: 0;
+}
+
+.earshot-print-figure {
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 auto;
+}
+
+.earshot-print {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.earshot-print-figure figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: 8px;
+  color: var(--framing);
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.earshot-print-figure button {
+  min-height: 44px;
+  padding-inline: 8px;
+  color: var(--bone);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.earshot-print-figure button:not(:disabled):hover {
+  color: var(--signal);
+}
+
+.earshot-print-figure button:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: -2px;
+}
+
+.earshot-print-figure button:disabled {
+  color: var(--framing);
+  cursor: default;
+  text-decoration: none;
+}
+
+@container earshot (min-width: 30rem) {
+  .earshot-studio {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+
+  .earshot-studio .earshot-spectrogram {
+    height: clamp(90px, 23cqi, 170px);
+  }
+}

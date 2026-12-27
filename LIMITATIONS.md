@@ -5,5 +5,5 @@
 - The standalone file includes the fonts, images, code and project descriptions. External demonstrations depend on their hosts and may require a particular device, an account or permission. JavaScript is required for the interactions. With scripts disabled the page offers GitHub and email links.
 - Browser checks use Chromium with desktop and emulated phone viewports. Physical phones and headsets were outside this verification pass.
 
-- Dynamic Island demonstrates the timer in a browser. This preview does not access desktop files, media controls or system services. The timer resets when you leave the page.
+- Dynamic Island (Ultron) shows SwiftUI captures rendered from the standalone source, with sample player, battery, agent and device data. The app board matches Rishik’s two large widgets. The browser switches between captured views and runs the timer. Playback, pairing, file transfer, code monitoring and widget editing remain in the Mac app. The timer resets when you leave the page.
 - The slop-lint comparison uses saved output from the two bundled HTML fixtures. It checks visual patterns and cannot establish authorship. No URL is sent to a server.

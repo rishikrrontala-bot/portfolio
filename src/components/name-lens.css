@@ -1,0 +1,108 @@
+.name-lens-meta {
+  position: relative;
+  align-content: center;
+}
+
+.name-lens-toggle {
+  position: absolute;
+  inset: 50% 0 auto auto;
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 6px;
+  color: #862e15;
+  transform: translateY(-50%);
+}
+
+.name-lens-toggle svg {
+  stroke: currentColor;
+  stroke-width: 1;
+  flex: none;
+}
+
+.name-lens-toggle:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+.name-lens-title {
+  position: relative;
+  --lens-x: var(--pointer-lens-x, 53%);
+  --lens-y: var(--pointer-lens-y, 51%);
+  --lens-radius: min(13vw, 0.95em);
+}
+
+.name-lens-image,
+.name-lens-rim {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 230ms ease;
+}
+
+.name-lens-image {
+  inset: 0;
+  clip-path: circle(var(--lens-radius) at var(--lens-x) var(--lens-y));
+  -webkit-background-clip: text;
+  background-clip: text;
+  background-image: linear-gradient(#261a2212, #1b111520), var(--lens-cover);
+  background-size: cover;
+  background-position: 50% 54%;
+  color: transparent;
+}
+
+.name-lens-image > span {
+  display: block;
+}
+
+.name-lens-rim {
+  top: var(--lens-y);
+  left: var(--lens-x);
+  width: calc(2 * var(--lens-radius));
+  aspect-ratio: 1;
+  border: 1px solid #ae461e7a;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.name-lens-rim::after {
+  content: '';
+  position: absolute;
+  inset: -5px -3px -2px -5px;
+  border: 1px solid #b650273b;
+  border-radius: 48% 53% 45% 52%;
+  transform: rotate(29deg);
+}
+
+.name-lens-title[data-preview] {
+  --lens-x: 52%;
+  --lens-y: 53%;
+  --lens-radius: min(19vw, 1.18em);
+}
+
+.name-lens-title:is([data-follow], [data-preview]) :is(.name-lens-image, .name-lens-rim) {
+  opacity: 1;
+}
+
+.name-lens-title[data-still] :is(.name-lens-image, .name-lens-rim) {
+  transition: none;
+}
+
+@media (max-width: 700px) {
+  .name-lens-toggle {
+    gap: 5px;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    padding: 0;
+  }
+
+  .name-lens-meta p {
+    max-width: 52%;
+  }
+
+  .name-lens-toggle svg {
+    width: 14px;
+    height: 14px;
+  }
+}

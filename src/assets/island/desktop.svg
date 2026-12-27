@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+ <defs>
+   <radialGradient id="paper" cx=".72" cy=".78" r=".79"><stop stop-color="#583327"/><stop offset=".43" stop-color="#3a2c28"/><stop offset="1" stop-color="#262524"/></radialGradient>
+   <linearGradient id="ink" x1=".04" y1="1" x2="1" y2=".35"><stop stop-color="#e85827" stop-opacity="0"/><stop offset=".42" stop-color="#d56334"/><stop offset=".61" stop-color="#ffc987"/><stop offset=".87" stop-color="#ff7943"/><stop offset="1" stop-color="#b75d45" stop-opacity=".26"/></linearGradient>
+   <g id="wave" fill="none" stroke="url(#ink)" stroke-width="1.1">
+    <path id="s" d="M-100 1040C560 1300 680 450 1240 805S1700 1010 1750 360"/>
+    <use href="#s" transform="translate(0 -7) skewX(1)"/>
+    <use href="#s" transform="translate(0 -14) skewX(2)"/>
+    <use href="#s" transform="translate(0 -21) skewX(3)"/>
+   </g>
+   <g id="silk">
+    <use href="#wave"/><use href="#wave" transform="translate(0 -28) skewX(4)"/>
+    <use href="#wave" transform="translate(0 -56) skewX(8)"/><use href="#wave" transform="translate(0 -84) skewX(12)"/>
+   </g>
+ </defs>
+ <rect width="1600" height="1000" fill="url(#paper)"/>
+ <g opacity=".6"><use href="#silk"/><use href="#silk" transform="translate(0 -112) skewX(16)"/>
+ <use href="#silk" transform="translate(0 -224) skewX(30)"/>
+ <use href="#silk" transform="translate(0 -336) skewX(41)"/></g>
+</svg>

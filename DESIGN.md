@@ -29,3 +29,9 @@ A small orange dot marks the mouse position. Seven elliptical strokes turn with 
 ## Type and color
 
 Archivo 800 at 118% width, 0.84 line height and −0.045em tracking sets the name. Individual case titles fit the available width. JetBrains Mono carries labels and measurements. Bone #F4F1EA is the reading surface, ink #100F0D the text and theater ground, and terra #DA532C the line color. Small accent text uses darker red on bone and light orange on ink. Focus rings, text labels and shapes carry state alongside color.
+
+## Motion studies
+
+The lens reveals the projects inside the existing letters. It clears on scroll so a resting pointer cannot open a preview on its own. Visitors using touch or a keyboard can step through the same images. The Earshot print uses the same sequence of tones as the chart. Export keeps the message, the duration and the paths together in an SVG.
+
+The Ultron cover and its expanded views use the original SwiftUI layout with two large widgets. The black camera bar and the island meet at the top edge. The browser shows the real view captures over a separate illustration of the desktop. The interface includes a working countdown and a switcher for the sample views. To regenerate the work cover, run the standalone build and scripts/island-cover.mjs, inspect shots/island-cover.jpg, then copy it to src/assets/work/dynamic-island.jpg and rebuild.
