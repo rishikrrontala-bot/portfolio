@@ -17,6 +17,7 @@ function shapeFor(target, dragging) {
   if (target.closest('.work-viewfinder, .work-contact-image, .atlas-project, .project-next-image'))
     return 'view';
   if (target.closest('.plane-window')) return 'pan';
+  if (target.matches('.enter-button')) return 'point';
   if (target.closest('a, button, summary, label, input[type=radio]')) return 'link';
   return 'point';
 }
@@ -80,6 +81,7 @@ export default function InkCursor() {
       if (mount.parentNode !== parent) parent.appendChild(mount);
       if (layer.dataset.mode !== mode) layer.dataset.mode = mode;
       layer.toggleAttribute('data-pressed', pressed);
+      layer.toggleAttribute('data-core', Boolean(target?.closest('.enter-core')));
       layer.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
       if (!active) {
         tailX = x;

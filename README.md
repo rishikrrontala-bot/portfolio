@@ -1,6 +1,6 @@
 # Rishik Rontala's portfolio
 
-The portfolio opens with an ink field you can click or hold. It leads to a small rehearsal of BLACKOUT, an index of 26 projects, a draggable Atlas, and a silent Earshot encoder.
+The portfolio opens with a drawing that follows your pointer. Click or tap anywhere in the drawing to open the page. It leads to a small rehearsal of BLACKOUT, an index of 26 projects, a draggable Atlas, and a silent Earshot encoder.
 
 ## Run locally
 
@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-The development server prints its URL. Click **Enter**, hold the center of the drawing, press Enter or Space, or choose **Skip to work**. In the theater, try 1.8 m, 1.2 m, then 0.6 m. Open BLACKOUT to compare the two emulator captures.
+The development server prints its URL. You can also hold the drawing, press Enter or Space, or choose **Skip to work**. In the theater, try 1.8 m, 1.2 m, then 0.6 m. Open BLACKOUT to compare the two emulator captures.
 
 Select projects by title, step through previews or use the contact sheet. Atlas accepts pointer drags, horizontal touch gestures and direction buttons. Browser Back returns to the previous selection. The menu goes straight to the index, Atlas, About or Contact. The page respects reduced motion and the pause button stops the moving artwork.
 
@@ -25,6 +25,7 @@ npm run build:single
 npx playwright install chromium
 node scripts/journey.mjs
 node scripts/cursor.mjs
+node scripts/entrance.mjs
 node scripts/local-demos.mjs
 npm run preview
 ```

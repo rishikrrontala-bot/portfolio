@@ -6,7 +6,7 @@ const { cos, sin } = Math;
 
 // A family of closed curves on the same folded strip. Looking along the folds
 // makes the lines gather into bright edges without a bloom or blur pass.
-export default function Filaments({ variant = 'gate', paused = false, tension }) {
+export default function Filaments({ variant = 'menu', paused = false }) {
   const ref = useRef(null);
   const reduced = useReducedMotion();
   useLayoutEffect(() => {
@@ -34,15 +34,13 @@ export default function Filaments({ variant = 'gate', paused = false, tension })
       ctx.clearRect(0, 0, w, h);
       const s = Math.min(w, h);
       const mobile = w / h < 0.86;
-      const strength = tension?.current || 0;
-      const t = time * 0.37 + strength * 1.36;
+      const t = time * 0.37;
       const mx = pointer.x,
         my = pointer.y;
       const x = paper ? w * (mobile ? 0.72 : 0.79) : footer ? w * 0.83 : w * 0.5;
       const y = paper ? h * (mobile ? 0.225 : 0.22) : footer ? h * 0.87 : h * 0.5;
       const r =
-        (paper ? Math.min(w * 0.34, h * 0.303) : footer ? w * 0.265 : s * (mobile ? 0.298 : 0.247)) *
-        (1 - strength * 0.09);
+        paper ? Math.min(w * 0.34, h * 0.303) : footer ? w * 0.265 : s * (mobile ? 0.298 : 0.247);
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate((paper ? -0.48 : -0.27) + 0.12 * sin(t * 0.6) + mx * 0.32);
@@ -87,9 +85,7 @@ export default function Filaments({ variant = 'gate', paused = false, tension })
         for (let j = 0; j <= segments; j++) {
           const [ca, sa, base, wide, curl, ridge, twist] = spine[j];
           const bend = f * curl + p * twist + mx * 0.085 + my * 0.14 * f;
-          const raw = base + f * wide + ridge * (p - 0.27) + g * twist + offset;
-          // Keep a clear center for the entry label as the strip folds.
-          const radius = tension && raw < 0.55 ? 0.35 + 0.2 * Math.exp((raw - 0.55) * 5) : raw;
+          const radius = base + f * wide + ridge * (p - 0.27) + g * twist + offset;
           const px = r * (radius * ca - bend * sa + f * 0.07 * my);
           const py = r * (radius * sa + bend * ca + 0.09 * mx * f);
           if (j === 0) ctx.moveTo(px, py);
@@ -113,9 +109,10 @@ export default function Filaments({ variant = 'gate', paused = false, tension })
       ctx.restore();
     };
     const fit = () => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (cv.clientWidth === w && cv.clientHeight === h) return;
       w = cv.clientWidth;
       h = cv.clientHeight;
+      const dpr = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(2200000 / (w * h)));
       cv.width = Math.max(1, Math.round(w * dpr));
       cv.height = Math.max(1, Math.round(h * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -153,6 +150,6 @@ export default function Filaments({ variant = 'gate', paused = false, tension })
       document.removeEventListener('visibilitychange', resume);
       window.removeEventListener('pointermove', onMove);
     };
-  }, [variant, paused, reduced, tension]);
+  }, [variant, paused, reduced]);
   return <canvas ref={ref} className={'lines lines-' + variant} aria-hidden="true" />;
 }

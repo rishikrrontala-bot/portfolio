@@ -1,6 +1,6 @@
 import Filaments from './Filaments';
 import { useArtwork } from '../lib/artwork';
-import { useEffect, useRef, lazy, Suspense } from 'react';
+import { useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import { gsap } from '../lib/gsap';
 import { scrollTo, useReducedMotion } from '../lib/hooks';
 import { identity } from '../data/site';
@@ -23,51 +23,39 @@ const SCRIM =
   'linear-gradient(to right, rgba(244,241,234,0.80) 0%, rgba(244,241,234,0.34) 32%,' +
   ' rgba(244,241,234,0) 62%)';
 
-export default function Hero({ ready }) {
+export default function Hero({ phase }) {
   const root = useRef(null);
-  const alreadyEntered = useRef(ready);
+  const inside = phase === 'inside';
   const { paused } = useArtwork();
   const canvasWrap = useRef(null);
   const veil = useRef(null);
   const reduced = useReducedMotion();
 
-  /* Entry choreography — fires once the preloader has lifted. */
-  useEffect(() => {
-    if (!ready || !root.current) return undefined;
+  // The page is already laid out underneath the drawing. Let it grow into
+  // the opening, and wait for the handoff before starting its particle loop.
+  useLayoutEffect(() => {
+    if (phase !== 'opening' || reduced || paused) return;
     const el = root.current;
-
     const ctx = gsap.context(() => {
-      const words = el.querySelectorAll('[data-hero-word]');
-      const meta = el.querySelectorAll('[data-hero-meta]');
-
-      if (reduced || alreadyEntered.current) {
-        gsap.set([words, meta, canvasWrap.current], { yPercent: 0, autoAlpha: 1, scale: 1 });
-        return;
-      }
-
       gsap
-        .timeline({ delay: 0.15 })
-        .fromTo(
-          words,
-          { yPercent: 106, rotate: 3, transformOrigin: 'left bottom' },
-          { yPercent: 0, rotate: 0, duration: 1.17, stagger: 0.095, ease: 'house' },
+        .timeline()
+        .from(el, { scale: 0.76, duration: 0.75, ease: 'power2.out' }, 0)
+        .from(
+          '[data-hero-word]',
+          {
+            yPercent: 54,
+            rotate: 2,
+            transformOrigin: 'left bottom',
+            duration: 0.58,
+            stagger: 0.055,
+            ease: 'power3.out',
+          },
+          0.09,
         )
-        .fromTo(
-          canvasWrap.current,
-          { autoAlpha: 0, scale: 1.08 },
-          { autoAlpha: 1, scale: 1, duration: 1.42, ease: 'house' },
-          '<0.12',
-        )
-        .fromTo(
-          meta,
-          { autoAlpha: 0, y: 26 },
-          { autoAlpha: 1, y: 0, duration: 1.1, stagger: 0.08 },
-          '<0.12',
-        );
+        .from('[data-hero-meta]', { opacity: 0, y: 14, duration: 0.36 }, 0.29);
     }, el);
-
     return () => ctx.revert();
-  }, [ready, reduced]);
+  }, [phase, reduced, paused]);
 
   /* Scroll — the headline drifts up, the artwork pushes in and settles back
      under a rising veil rather than simply sliding away. The veil is its own
@@ -99,13 +87,13 @@ export default function Hero({ ready }) {
       <div
         ref={canvasWrap}
         className="pointer-events-none absolute inset-0 z-0 will-change-transform"
-        style={{ opacity: 0, background: WASH }}
+        style={{ background: WASH }}
         aria-hidden="true"
       >
         {/* Mounted only after the gate opens: the simulation must never sit in
             front of first paint. */}
-        {ready && <Filaments variant="paper" paused={paused} />}
-        {ready && (
+        {inside && <Filaments variant="paper" paused={paused} />}
+        {inside && (
           <Suspense fallback={null}>
             <HeroField active paused={paused} />
           </Suspense>
@@ -127,7 +115,7 @@ export default function Hero({ ready }) {
 
       {/* Type */}
       <div data-hero-type className="hero-layout gutter relative z-10">
-        <p data-hero-meta className="t-mono hero-discipline max-w-[30ch]" style={{ opacity: 0 }}>
+        <p data-hero-meta className="t-mono hero-discipline max-w-[30ch]">
           {identity.discipline}
         </p>
 
@@ -142,7 +130,7 @@ export default function Hero({ ready }) {
         </h1>
 
         <div className="hero-base flex flex-wrap items-end justify-between gap-8">
-          <p data-hero-meta className="t-lead max-w-[32ch] text-pretty" style={{ opacity: 0 }}>
+          <p data-hero-meta className="t-lead max-w-[32ch] text-pretty">
             {identity.proposition}
           </p>
 
@@ -151,7 +139,6 @@ export default function Hero({ ready }) {
             type="button"
             onClick={() => scrollTo('#work')}
             className="group flex items-center gap-4"
-            style={{ opacity: 0 }}
           >
             <span className="t-mono text-ash transition-colors duration-500 group-hover:text-ink">
               Selected work

@@ -10,7 +10,9 @@ The first visitor might be looking for one project by name. Another might be dec
 
 ## Opening and return
 
-The gate responds as soon as it appears. A click opens the center. Holding for 860 ms first tightens the curves. The label recedes, the strands turn and enlarge, and a circular mask exposes the name as it rises. On a phone the drawing sits above the name. The opening stays out of project links and history navigation. Reduced motion uses a still drawing and direct entry. The controls work even if the canvas is unavailable.
+Move the pointer across the opening and the center follows. Nearby lines gather under the pointer while the outside folds carry on moving. The whole drawing accepts a tap or click. A 720 ms hold winds it up and enters automatically. The same curves form the edge of the opening as the homepage grows into view over the next 775 ms. The lettering and controls are HTML throughout.
+
+On a phone a tap pulls the drawing toward the point of contact. Keyboard entry, paused artwork, reduced motion and unavailable canvas all open the homepage directly. Project links and history navigation bypass the entrance.
 
 The menu lets the drawing turn as focus moves. A fixed preview gives the work index a stable point of comparison. A contact sheet shows several covers at once. Atlas places project images beside brief descriptions and wraps at its edges. Project links carry stable IDs so visitors can return to the same scroll position and keyboard target.
 

@@ -46,7 +46,7 @@ export default function App() {
       <div style={{ display: 'contents' }} inert={!entered || undefined} id="page-content">
         <AnimatePresence mode="wait" initial={false}>
           <Routes location={location} key={location.pathname}>
-            <Route path="/" element={<Home ready={phase !== 'gate'} />} />
+            <Route path="/" element={<Home phase={phase} />} />
             <Route path="/work/:slug" element={<Project />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

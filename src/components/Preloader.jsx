@@ -2,7 +2,7 @@ import { useRef, useLayoutEffect } from 'react';
 import { gsap } from '../lib/gsap';
 import { useReducedMotion, lockScroll } from '../lib/hooks';
 import { identity, projects } from '../data/site';
-import Filaments from './Filaments';
+import GateField from './GateField';
 import { useArtwork } from '../lib/artwork';
 import { Mark, MotionToggle } from './Mark';
 
@@ -11,72 +11,74 @@ export default function Preloader({ onEnter, onReveal }) {
   const reduced = useReducedMotion();
   const root = useRef(null),
     button = useRef(null),
-    tension = useRef(0);
-  const leaving = useRef(false),
-    hold = useRef(null),
+    label = useRef(null);
+  const motion = useRef({ press: 0, open: 0, leaving: false });
+  const hold = useRef(null),
     timeline = useRef(null);
   const instant = paused || reduced;
 
   useLayoutEffect(() => {
     lockScroll(true);
     button.current.focus({ preventScroll: true, focusVisible: false });
-    const pressure = tension;
     return () => {
       lockScroll(false);
       hold.current?.kill();
       timeline.current?.kill();
-      gsap.killTweensOf(pressure);
     };
   }, []);
-  function enter(work = false) {
-    if (leaving.current) return;
-    leaving.current = true;
+
+  // If motion preferences change mid-flight, never leave the page behind
+  // a frozen frame. The same direct path handles keyboard and Skip to work.
+  useLayoutEffect(() => {
+    if (!instant) return;
+    hold.current?.kill();
+    if (timeline.current) timeline.current.progress(1);
+  }, [instant]);
+
+  function enter(work = false, direct = false) {
+    const state = motion.current;
+    if (state.leaving) return;
+    state.leaving = true;
     hold.current?.kill();
     const el = root.current;
-    onReveal();
-    if (instant || work) {
+    if (instant || work || direct || !el.querySelector('[data-painted]')) {
       onEnter(work);
       return;
     }
     el.classList.add('leaving');
-    const tl = gsap.timeline({ onComplete: () => onEnter(false) });
-    timeline.current = tl;
-    tl.to(el.querySelectorAll('[data-out]'), { opacity: 0, duration: 0.19, ease: 'power1.out' }, 0)
-      .to(tension, { current: 1, duration: 0.24, ease: 'power2.inOut' }, 0)
-      .to(
-        el.querySelector('.lines'),
-        { scale: 4.8, rotation: 47, duration: 1.03, ease: 'power3.inOut' },
-        0.08,
-      )
-      .fromTo(
-        el,
-        { '--hole': '0vmax' },
-        { '--hole': '82vmax', duration: 0.8, ease: 'power3.inOut' },
-        0.26,
-      );
+    onReveal();
+    timeline.current = gsap
+      .timeline({ onComplete: () => onEnter(false) })
+      .to(el.querySelectorAll('[data-out]'), { opacity: 0, duration: 0.12, ease: 'power1.out' }, 0)
+      .to(state, { press: 1, duration: 0.13, ease: 'power1.out' }, 0)
+      .to(state, { open: 1, duration: 0.72, ease: 'none' }, 0.055);
   }
+
   function start(e) {
-    if (leaving.current || instant || e.button !== 0 || !e.isPrimary) return;
+    const state = motion.current;
+    if (state.leaving || instant || e.button !== 0 || !e.isPrimary) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     hold.current?.kill();
-    gsap.killTweensOf(tension);
-    hold.current = gsap.to(tension, {
-      current: 1,
-      duration: 0.86,
-      ease: 'power2.out',
-      onUpdate: () => root.current?.style.setProperty('--press', tension.current),
+    // Holding winds up the drawing and opens it before release.
+    hold.current = gsap.to(state, {
+      press: 1,
+      duration: 0.72,
+      ease: 'power1.inOut',
+      onUpdate: updateRing,
       onComplete: () => enter(),
     });
   }
-  function cancel() {
-    if (leaving.current) return;
-    hold.current?.kill();
-    gsap.to(tension, {
-      current: 0,
-      duration: 0.5,
-      onUpdate: () => root.current?.style.setProperty('--press', tension.current),
-    });
+
+  function updateRing() {
+    label.current?.style.setProperty('--press', motion.current.press);
   }
+
+  function cancel() {
+    if (motion.current.leaving) return;
+    hold.current?.kill();
+    hold.current = gsap.to(motion.current, { press: 0, duration: 0.32, onUpdate: updateRing });
+  }
+
   return (
     <section
       className="opening"
@@ -85,7 +87,7 @@ export default function Preloader({ onEnter, onReveal }) {
       aria-label="Portfolio introduction"
       ref={root}
       onKeyDown={(e) => {
-        if (e.key === 'Escape') enter();
+        if (e.key === 'Escape') enter(false, true);
         if (e.key === 'Tab') {
           const items = [...root.current.querySelectorAll('button:not([disabled])')];
           if (e.shiftKey && document.activeElement === items[0]) {
@@ -98,7 +100,7 @@ export default function Preloader({ onEnter, onReveal }) {
         }
       }}
     >
-      <Filaments tension={tension} paused={paused} />
+      <GateField motion={motion} label={label} still={instant} />
       <div className="gate-bar gutter" data-out="">
         <span className="credit t-mono">
           <Mark />
@@ -112,18 +114,23 @@ export default function Preloader({ onEnter, onReveal }) {
         ref={button}
         onPointerDown={start}
         onPointerCancel={cancel}
-        onClick={() => enter()}
+        onClick={(e) => enter(false, e.detail === 0)}
         aria-label="Enter portfolio"
         data-out=""
       >
-        <svg aria-hidden="true" viewBox="0 0 100 100">
-          <circle cx="50" cy="50" r="48" pathLength="100" />
-        </svg>
-        <span>Enter</span>
+        <span className="enter-core" ref={label}>
+          <svg aria-hidden="true" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="48" pathLength="100" />
+          </svg>
+          <span>Enter</span>
+        </span>
       </button>
       <div className="gate-foot gutter" data-out="">
         <MotionToggle />
-        <p className="gate-invite t-mono">{instant ? 'Click to enter' : 'Click or hold to enter'}</p>
+        <p className="gate-invite t-mono">
+          <span>Click anywhere</span>
+          <span>Tap anywhere</span>
+        </p>
         <button className="gate-work t-mono" onClick={() => enter(true)}>
           Skip to work <span aria-hidden="true">↘</span>
         </button>

@@ -11,17 +11,20 @@
   inset: 0;
   background: #0c0b0a;
   color: #faf3e8;
-  z-index: 9990;
+  z-index: 9999;
   isolation: isolate;
   overflow: hidden;
 }
 .opening.leaving {
+  background: transparent;
+}
+.opening .gate-bar,
+.opening .gate-foot,
+.opening.leaving .gate-foot button {
   pointer-events: none;
-  mask-image: radial-gradient(
-    circle at 50% 50%,
-    transparent var(--hole, 0vmax),
-    black calc(var(--hole, 0vmax) + 1.4vmax)
-  );
+}
+.opening .gate-foot button {
+  pointer-events: auto;
 }
 .gate-bar,
 .gate-foot {
@@ -72,42 +75,52 @@
 .gate-foot .t-mono {
   font-size: clamp(10px, 0.8vw, 13px);
 }
+.gate-invite span:last-child {
+  display: none;
+}
+@media (pointer: coarse) {
+  .gate-invite span:first-child {
+    display: none;
+  }
+  .gate-invite span:last-child {
+    display: inline;
+  }
+}
 .enter-button {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: clamp(108px, 24vmin, 320px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  isolation: isolate;
-  touch-action: none;
-  user-select: none;
-  -webkit-touch-callout: none;
+  inset: 0;
   display: grid;
   place-items: center;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
-.enter-button::after {
-  content: '';
-  position: absolute;
-  inset: -80%;
+.enter-core {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(92px, 20vmin, 270px);
+  aspect-ratio: 1;
   border-radius: 50%;
+  will-change: transform;
 }
-.enter-button > span {
+.enter-core > span {
   display: block;
   font-weight: 500;
   letter-spacing: -0.052em;
   font-size: clamp(26px, 4.6vmin, 74px);
   line-height: 1;
   transition:
-    color 0.25s,
-    transform 0.4s cubic-bezier(0.2, 0.75, 0.2, 1);
+    color 140ms,
+    transform 180ms cubic-bezier(0.2, 0.75, 0.2, 1);
 }
-.enter-button:hover span {
-  transform: scale(1.12);
+.enter-core:hover span {
+  transform: scale(1.09);
 }
-.enter-button:active span {
-  transform: scale(0.87);
+.enter-button:active .enter-core span {
+  transform: scale(0.88);
   color: #ff854b;
 }
 .enter-button svg {
@@ -122,30 +135,24 @@
   stroke-dasharray: 100;
   stroke-dashoffset: calc(100 - var(--press) * 100);
 }
-.enter-button:focus-visible {
+.opening .enter-button:focus-visible {
+  outline: none;
+}
+.enter-button:focus-visible .enter-core {
   outline: 1px solid #ff946c;
   outline-offset: -3px;
-  border-radius: 50%;
-}
-.opening:focus-within .enter-button:not(:focus-visible) {
-  outline: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .opening .lines {
-    animation: unwind 1.25s cubic-bezier(0.14, 0.68, 0.25, 1) both;
+  .lines-paper {
+    animation: paper-in 460ms ease-out;
   }
   .gate-invite {
-    animation: invite 0.75s 0.15s both;
+    animation: invite 0.48s 0.12s both;
   }
 }
-@keyframes unwind {
+@keyframes paper-in {
   from {
-    rotate: -24deg;
-    scale: 0.76;
-  }
-  to {
-    rotate: 0deg;
-    scale: 1;
+    opacity: 0;
   }
 }
 @keyframes invite {
@@ -159,9 +166,6 @@
   }
 }
 @media (max-width: 640px) {
-  .gate-invite {
-    bottom: calc(50svh - 1.5rem - 54vw);
-  }
   .gate-edition {
     letter-spacing: 0.08em !important;
   }
@@ -176,15 +180,18 @@
     width: 22px;
   }
 }
-@media (max-width: 640px) and (max-aspect-ratio: 2/3) {
+/* When the footer is too narrow for three labels, give the hint its own row. */
+@media (max-width: 640px) and (max-aspect-ratio: 4/5), (max-width: 440px) {
   .gate-invite {
-    bottom: 11vh;
+    bottom: clamp(48px, 50svh - 1.5rem - 54vw, 11svh);
   }
 }
-@media (max-height: 500px) {
+@media (max-height: 420px) and (max-width: 440px) {
   .gate-invite {
     display: none;
   }
+}
+@media (max-height: 500px) {
   .gate-bar {
     top: 12px;
   }

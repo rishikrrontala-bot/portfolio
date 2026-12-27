@@ -162,7 +162,7 @@ export default function HeroField({ active = true, paused = false }) {
 
     const allocate = () => {
       const area = w * h;
-      count = Math.max(600, Math.min(2400, Math.round(area / 900)));
+      count = Math.max(600, Math.min(900, Math.round(area / 900)));
       px = new Float32Array(count);
       py = new Float32Array(count);
       plife = new Float32Array(count);
@@ -245,25 +245,24 @@ export default function HeroField({ active = true, paused = false }) {
     };
 
     const resize = () => {
-      dpr = Math.min(2, window.devicePixelRatio || 1);
       const r = { width: cv.clientWidth, height: cv.clientHeight };
       const nw = Math.max(1, Math.round(r.width));
       const nh = Math.max(1, Math.round(r.height));
       if (nw === w && nh === h) return;
       w = nw;
       h = nh;
+      dpr = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(1800000 / (w * h)));
       cv.width = Math.round(w * dpr);
       cv.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       allocate();
-      still();
+      if (reduced) still();
     };
 
     /* Reduced motion: no loop at all. Run a bounded number of steps once to
        accumulate a finished still, then stop — the same artwork, frozen. */
     function still() {
-      count = Math.min(count, 900);
       intro = 1;
       for (let k = 0; k < 72; k += 1) step(1 / 60, false);
     }

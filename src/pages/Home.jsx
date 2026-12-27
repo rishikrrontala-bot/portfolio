@@ -6,10 +6,10 @@ import About from '../components/About';
 import Contact from '../components/Contact';
 import PageShell from '../components/PageShell';
 
-export default function Home({ ready }) {
+export default function Home({ phase }) {
   return (
     <PageShell>
-      <Hero ready={ready} />
+      <Hero phase={phase} />
       <Manifesto />
       <WorkIndex />
       <WorldGrid />

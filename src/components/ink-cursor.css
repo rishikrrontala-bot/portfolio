@@ -111,3 +111,12 @@
 dialog .ink-cursor[data-mode='link'] .ink-coil svg {
   stroke: #ffedcc;
 }
+
+/* Let the large drawing take over when its label is under the pointer. */
+.ink-cursor[data-core] .ink-coil svg {
+  transform: rotate(90deg) scale(0.42);
+  stroke-width: 1.6;
+}
+.ink-cursor[data-core] .ink-pin {
+  transform: scale(0.72);
+}
