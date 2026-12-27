@@ -1,6 +1,6 @@
 # Rishik Rontala's portfolio
 
-The portfolio opens with a drawing that follows your pointer. Click or tap anywhere in the drawing to open the page. It leads to a small rehearsal of BLACKOUT, an index of 26 projects, a draggable Atlas, and a silent Earshot encoder.
+The portfolio opens with a drawing that follows your pointer. Click or tap anywhere in the drawing to open the page. It leads to an interactive preview of [Ledge Vale](https://ledgevale.xyz/), an index of 26 projects, a draggable Atlas, and a silent Earshot encoder.
 
 ## Run locally
 
@@ -11,11 +11,11 @@ npm ci
 npm run dev
 ```
 
-The development server prints its URL. You can also hold the drawing, press Enter or Space, or choose **Skip to work**. In the theater, try 1.8 m, 1.2 m, then 0.6 m. Open BLACKOUT to compare the two emulator captures.
+The development server prints its URL. You can also hold the drawing, press Enter or Space, or choose **Skip to work**. Open BLACKOUT to compare the two emulator captures. In the seating plan on that page, try 1.8 m, 1.2 m, then 0.6 m.
 
 Select projects by title, step through previews or use the contact sheet. Atlas accepts pointer drags, horizontal touch gestures and direction buttons. Browser Back returns to the previous selection. The menu goes straight to the index, Atlas, About or Contact. The page respects reduced motion and the pause button stops the moving artwork.
 
-Move over the homepage lettering or choose **Reveal projects**. On the Dynamic Island page, choose **Explore the island** and try the side buttons. **Enlarge** makes the app easier to inspect on a phone. In Earshot, type a few words and choose **Save print** to download a drawing based on the encoded tones. The artwork is generated on the device.
+Move over the homepage lettering or choose **Reveal projects**. On the Ledge Vale page, choose **Explore the island** and try the side buttons. **Enlarge** makes the app easier to inspect on a phone. In Earshot, type a few words and choose **Save print** to download a drawing based on the encoded tones. The artwork is generated on the device.
 
 ## Check the build
 

@@ -1,7 +1,5 @@
 import { useState, useId } from 'react';
-import { Link } from 'react-router-dom';
 import { sightlines } from '../lib/sightlines';
-import { manifesto } from '../data/site';
 
 function Stage({ cue, views }) {
   const id = useId();
@@ -102,7 +100,7 @@ function Stage({ cue, views }) {
   );
 }
 
-export default function Manifesto() {
+export default function BlackoutRehearsal() {
   const [cue, setCue] = useState(18);
   const views = sightlines(cue);
   const exposed = views.filter((s) => s.exposed).length;
@@ -116,19 +114,10 @@ export default function Manifesto() {
           ? 'can see the assistant.'
           : (count === 1 ? 'loses' : 'lose') + ' sight of part of the magician.');
   return (
-    <section id="feature" className="gutter rehearsal" aria-labelledby="feature-title">
-      <div className="stage-copy">
-        <p className="t-mono">BLACKOUT &nbsp; / &nbsp; Interactive rehearsal</p>
-        <h2 id="feature-title" className="t-display">
-          {manifesto}
-        </h2>
-        <p className="stage-tip">
-          Move the curtain until all 27 seats can see the magician and nobody can see the assistant.
-        </p>
-        <Link id="feature-link" to="/work/blackout" state={{ from: 'feature' }}>
-          Inside BLACKOUT <span aria-hidden="true">↗</span>
-        </Link>
-      </div>
+    <figure className="rehearsal">
+      <figcaption id="rehearsal-instructions">
+        Move the curtain so all 27 seats can see the magician and nobody can see the assistant.
+      </figcaption>
       <div className="stage-console">
         <Stage cue={cue} views={views} />
         <div className="stage-state">
@@ -139,6 +128,7 @@ export default function Manifesto() {
           type="range"
           id="curtain"
           aria-label="Curtain position"
+          aria-describedby="rehearsal-instructions"
           min={4}
           max={20}
           step={1}
@@ -153,6 +143,6 @@ export default function Manifesto() {
           </button>
         </div>
       </div>
-    </section>
+    </figure>
   );
 }

@@ -25,6 +25,9 @@ async function open(width, noGraphics = false) {
 try {
   const p = await open(1440);
   await p.locator('.gate-work').click();
+  assert.equal(await p.locator('#curtain').count(), 0);
+  assert.equal(await p.locator('#feature h2').textContent(), 'Ledge Vale');
+  assert.equal(await p.locator('#feature a[target]').getAttribute('href'), 'https://ledgevale.xyz/');
   await p.locator('#work-preview').focus();
   const start = await p.evaluate(() => window.scrollY);
   await p.keyboard.press('Enter');
@@ -71,11 +74,14 @@ try {
       links +
       ' matching link destinations',
   );
-  await p.locator('#curtain').focus();
+  await p.locator('#open-blackout').click();
+  await p.locator('article #curtain').focus();
   for (let i = 0; i < 6; i++) await p.keyboard.press('ArrowLeft');
   assert.match(await p.locator('.stage-state span').innerText(), /All 27/);
   await p.locator('.stage-controls button').click();
   assert.equal(await p.locator('#curtain').inputValue(), '18');
+  await p.goBack();
+  await p.locator('#open-blackout:focus').waitFor();
   await p.locator('.field-bar .menu-open').click();
   await p.getByRole('button', { name: 'About', exact: true }).click();
   await p.locator('#about input').fill('');
@@ -109,7 +115,14 @@ try {
     assert.deepEqual(clipped, [], 'Type overflow at ' + width + 'px: ' + clipped.join(', '));
   }
   await narrow.setViewportSize({ width: 320, height: 812 });
+  await narrow.locator('#feature .target-3').click();
+  assert.match(await narrow.locator('#feature .native-still').getAttribute('alt'), /seven-day/);
   await narrow.locator('#feature-link').click();
+  await narrow.locator('.project-title[aria-label="Ledge Vale"]').waitFor();
+  assert.equal(await narrow.locator('article a[target]').getAttribute('href'), 'https://ledgevale.xyz/');
+  await narrow.goBack();
+  await narrow.locator('#feature-link:focus').waitFor();
+  await narrow.locator('#open-blackout').click();
   await narrow.locator('.project-cue-toggle').click();
   await narrow.locator('.project-cue-capture').evaluate((im) => {
     im.src = 'data:image/jpeg;base64,AA==';

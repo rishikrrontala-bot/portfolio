@@ -56,7 +56,7 @@ export function ProjectDemo({ slug }) {
     <figure
       id="demo"
       tabIndex={-1}
-      aria-label={timer ? 'Dynamic Island for Mac, with a browser timer' : 'Compare two saved linter runs'}
+      aria-label={timer ? 'Ledge Vale for Mac, with a browser timer' : 'Compare two saved linter runs'}
       className="project-evidence project-demo"
     >
       {timer ? <IslandPreview /> : <ReportPreview />}

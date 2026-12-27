@@ -108,8 +108,8 @@ for (const p of projects) {
     if (p.demo) {
       assert.ok(['dynamic-island', 'slop-lint'].includes(p.slug), 'unsupported embedded demo');
       assert.ok(p.demo.trim().length > 0, 'no demo label');
-      assert.equal(p.links.length, 0, 'embedded demo is the project action');
-      return;
+      if (p.slug === 'slop-lint') assert.deepEqual(p.links, []);
+      if (!p.links.length) return;
     }
     assert.ok(p.links.length > 0, 'no links');
     assert.ok(p.links.some((l) => !l.secondary), 'every link is secondary, so the card shows none');
@@ -123,6 +123,13 @@ for (const p of projects) {
     }
   });
 }
+
+test('Ledge Vale retains its preview and links to its official site', () => {
+  const app = projects.find((entry) => entry.slug === 'dynamic-island');
+  assert.equal(app.title, 'Ledge Vale');
+  assert.ok(app.demo);
+  assert.equal(app.links[0].href, 'https://ledgevale.xyz/');
+});
 
 /* ── the grid ───────────────────────────────────────────────────────────── */
 

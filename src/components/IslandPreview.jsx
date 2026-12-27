@@ -160,7 +160,7 @@ export default function IslandPreview() {
         data-zoom={zoom ? 'yes' : 'no'}
         data-lenis-prevent-horizontal=""
         tabIndex={zoom ? 0 : -1}
-        aria-label="Ultron preview"
+        aria-label="Ledge Vale preview"
       >
         <div className="island-display">
           <div className="island-desktop">
@@ -254,7 +254,7 @@ export default function IslandPreview() {
                 )}
               </button>
             </div>
-            <span className="island-stamp t-mono">Ultron for Mac / Sample data</span>
+            <span className="island-stamp t-mono">Ledge Vale for Mac / Sample data</span>
           </div>
         </div>
       </div>

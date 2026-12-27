@@ -22,7 +22,8 @@ A small orange dot marks the mouse position. Seven elliptical strokes turn with 
 
 ## The work supplies the interaction
 
-- In BLACKOUT the visitor moves the curtain. Exposed or obstructed seats carry a cross, a ray and a written count. On the case page a reversible comparison keeps the viewpoint at A1.
+- Ledge Vale is the only feature between the name and the project index. The homepage and case page share the same Mac preview and link to the product site.
+- Inside BLACKOUT the visitor moves the curtain. Exposed or obstructed seats carry a cross, a ray and a written count. On the case page a reversible comparison keeps the viewpoint at A1.
 - The missed deadline for Earshot gives the About page its hand-drawn eight. Typing a message makes a new pattern of frequencies and updates the duration.
 - The last screen brings back the opening lines behind an email address. The address can be followed, selected or copied.
 
@@ -34,4 +35,4 @@ Archivo 800 at 118% width, 0.84 line height and −0.045em tracking sets the nam
 
 The lens reveals the projects inside the existing letters. It clears on scroll so a resting pointer cannot open a preview on its own. Visitors using touch or a keyboard can step through the same images. The Earshot print uses the same sequence of tones as the chart. Export keeps the message, the duration and the paths together in an SVG.
 
-The Ultron cover and its expanded views use the original SwiftUI layout with two large widgets. The black camera bar and the island meet at the top edge. The browser shows the real view captures over a separate illustration of the desktop. The interface includes a working countdown and a switcher for the sample views. To regenerate the work cover, run the standalone build and scripts/island-cover.mjs, inspect shots/island-cover.jpg, then copy it to src/assets/work/dynamic-island.jpg and rebuild.
+The Ledge Vale cover and its expanded views use the original SwiftUI layout with two large widgets. The black camera bar and the island meet at the top edge. The browser shows the real view captures over a separate illustration of the desktop. The interface includes a working countdown and a switcher for the sample views. To regenerate the work cover, run the standalone build and scripts/island-cover.mjs, inspect shots/island-cover.jpg, then copy it to src/assets/work/dynamic-island.jpg and rebuild.

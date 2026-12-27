@@ -4,6 +4,7 @@ import { identity, projects } from '../data/site';
 import { ProjectDemo } from '../components/ProjectDemo';
 import { scrollTo } from '../lib/hooks';
 import Contact from '../components/Contact';
+import BlackoutRehearsal from '../components/BlackoutRehearsal';
 import Encoder from '../components/Encoder';
 import PageShell from '../components/PageShell';
 import ProjectPlate from '../components/ProjectPlate';
@@ -67,7 +68,7 @@ function ProjectTitle({ title }) {
   );
 }
 
-function ProjectLinks({ links }) {
+function ProjectLinks({ links, demo }) {
   const main = links.filter((link) => !link.secondary);
   const secondary = links.filter((link) => link.secondary);
   const external = (link, featured = false) => (
@@ -86,7 +87,19 @@ function ProjectLinks({ links }) {
   return (
     <div className="project-links">
       <div className="project-link-list" aria-label="Project links">
-        {main.map((link, index) => external(link, index === 0))}
+        {demo && (
+          <button
+            type="button"
+            className="project-primary"
+            onClick={() => {
+              document.getElementById('demo')?.focus({ preventScroll: true });
+              scrollTo('#demo', { duration: 0.62 });
+            }}
+          >
+            {demo}
+          </button>
+        )}
+        {main.map((link, index) => external(link, !demo && index === 0))}
       </div>
       {secondary.length > 0 && (
         <details className="project-extras">
@@ -200,22 +213,7 @@ export default function Project() {
               <p className="project-kicker t-mono">{project.kicker}</p>
               <p className="project-lead">{project.lead}</p>
             </div>
-            {project.demo ? (
-              <div className="project-links">
-                <button
-                  type="button"
-                  className="project-primary"
-                  onClick={() => {
-                    document.getElementById('demo')?.focus({ preventScroll: true });
-                    scrollTo('#demo', { duration: 0.62 });
-                  }}
-                >
-                  {project.demo}
-                </button>
-              </div>
-            ) : (
-              <ProjectLinks links={project.links} />
-            )}
+            <ProjectLinks links={project.links} demo={project.demo} />
           </div>
         </header>
 
@@ -233,6 +231,7 @@ export default function Project() {
                 <p>{project.notes}</p>
               </details>
             )}
+            {project.slug === 'blackout' && <BlackoutRehearsal />}
             {project.slug === 'earshot' && <Encoder key={slug} />}
           </div>
           <aside className="project-credit">

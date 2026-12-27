@@ -59,8 +59,11 @@ try {
   await page.mouse.move(300, 250);
   await check(null);
   await page.locator('.field-bar .motion-toggle').click();
-  await page.locator('#curtain').hover();
+  await page.locator('#open-blackout').click();
+  await page.locator('article #curtain').hover();
   await check(null);
+  await page.goBack();
+  await page.locator('#open-blackout:focus').waitFor();
   await page.locator('#work-preview').hover();
   await check('view');
   await page.locator('.plane-window').hover();

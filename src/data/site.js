@@ -11,7 +11,7 @@ export const identity = {
   headline: ['Rishik', 'Rontala'],
   discipline: 'Computer science & artificial intelligence',
   proposition:
-    'I’m a high school student in New Jersey. Lately, I’ve been building a theater for one magic trick.',
+    'I’m a high school student in New Jersey. I built an app that lives in the notch on my Mac.',
   location: 'New Jersey, US',
   timezone: 'America/New_York',
   email: 'rishikrrontala@gmail.com',
@@ -22,7 +22,6 @@ export const identity = {
   ],
 };
 
-export const manifesto = 'Can you hide the assistant?';
 export const about = {
   title: ['Eight minutes', 'late.'],
   kicker: 'About me',
@@ -44,7 +43,7 @@ export const categories = ['AI & ML', 'Health & Science', 'Education', 'Tools', 
 // newest first by `date` (YYYY-MM-DD, when it was finished or submitted) and
 // numbers them, so `index` and `year` are never written by hand.
 //
-// Projects have public links or an interactive demo inside the portfolio. A link marked
+// Projects can have public links, a demo inside the portfolio, or both. A link marked
 // `secondary: true` appears only on the project page, not on the index card —
 // for projects with more than one demo or repository.
 const work = [
@@ -113,9 +112,9 @@ const work = [
   },
   {
     slug: 'dynamic-island',
-    title: 'Dynamic Island',
-    titleLines: ['Dynamic', 'Island'],
-    kicker: 'Ultron for macOS',
+    title: 'Ledge Vale',
+    titleLines: ['Ledge', 'Vale'],
+    kicker: 'A Dynamic Island for Mac',
     date: '2026-12-13',
     role: 'I built the Mac app and its notch controls.',
     status: 'Completed prototype',
@@ -124,7 +123,7 @@ const work = [
     summary: 'I keep playback and coding activity next to the camera on my Mac.',
     lead: 'I wanted to see what Claude Code and Codex were doing without switching windows.',
     body: [
-      'I call my notch app Ultron. My layout has two large widgets. The one on the left controls playback. The one on the right shows Claude Code and Codex activity from local logs. I can swap in a focus timer when I need it.',
+      'I built Ledge Vale around the camera on my MacBook. My usual setup has music controls on the left and Claude Code and Codex activity on the right. I can swap either widget for a focus timer.',
       'Move the pointer up to the camera and the island opens. I added a 50-millisecond delay so it ignores a pointer passing through. Move away and it folds back up right away.',
       'I also added battery and Bluetooth status and a shelf for files. Dropping a file there moves it into local storage. Put Back returns it to its original folder.',
     ],
@@ -134,10 +133,10 @@ const work = [
       ['Platform', 'macOS 13 or later'],
       ['Timer presets', '5, 15, 25 and 45 minutes'],
       ['Stack', 'Swift and SwiftUI'],
-      ['Distribution', 'Local standalone build'],
+      ['Product', 'Ledge Vale by Vorelci'],
     ],
     demo: 'Explore the island',
-    links: [],
+    links: [{ label: 'Visit Ledge Vale', href: 'https://ledgevale.xyz/' }],
   },
   {
     slug: 'slop-lint',
