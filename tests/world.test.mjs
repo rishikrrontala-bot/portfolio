@@ -4,6 +4,7 @@
 // projects. These checks make sure every project is on it, now and as more
 // are added.
 
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planeCells, planeSize, MIN_COLS, MIN_ROWS } from '../src/lib/world.js';
@@ -90,5 +91,12 @@ test('Atlas jumps center each tile along the shortest wrapped path', () => {
         assert.ok(Number.isInteger((x + (i + 0.5) * 350 - width / 2) / 2800));
       }
     }
+  }
+});
+
+test('Atlas has brightness measurements for every project cover', () => {
+  const tones = JSON.parse(readFileSync(new URL('../src/data/atlas-tones.json', import.meta.url)));
+  for (const { slug } of projects) {
+    assert.ok(Number.isFinite(tones[slug]) && tones[slug] >= 0 && tones[slug] <= 255, slug);
   }
 });

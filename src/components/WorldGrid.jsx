@@ -1,7 +1,8 @@
 import { useEffect, useRef, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { projects, worldFragments } from '../data/site';
+import { projects as catalog, worldFragments } from '../data/site';
+import tones from '../data/atlas-tones.json';
 import { centerOffset, planeCells } from '../lib/world';
 import { useArtwork } from '../lib/artwork';
 import { useReducedMotion } from '../lib/hooks';
@@ -15,6 +16,9 @@ import ProjectPlate from './ProjectPlate';
  * Desktop drags in 2D; touch drags horizontally only so the page can still
  * scroll vertically through it.
  */
+// Atlas has its own visual order. Keep the chronological work index intact.
+const projects = [...catalog].sort((a, b) => (tones[a.slug] ?? 255) - (tones[b.slug] ?? 255));
+const notes = projects.map((project) => worldFragments.find((note) => note.slug === project.slug));
 let savedPoint = null;
 let savedProject = null;
 export default function WorldGrid() {
@@ -24,6 +28,13 @@ export default function WorldGrid() {
   const nudge = useRef(null);
   const jump = useRef(null);
   const strip = useRef(null);
+  const reading = useRef(false);
+  function trackReading(event) {
+    if (event.pointerType !== 'mouse') return;
+    reading.current = Boolean(
+      event.target.closest('.atlas-project, .atlas-note p, .atlas-strip button'),
+    );
+  }
   const { paused } = useArtwork();
   const reduced = useReducedMotion();
   const still = paused || reduced;
@@ -42,7 +53,7 @@ export default function WorldGrid() {
   }
 
   /* Interleave work and thinking so the plane reads as an index, not a gallery. */
-  const { cols: COLS, rows: ROWS, cells } = useMemo(() => planeCells(projects, worldFragments), []);
+  const { cols: COLS, rows: ROWS, cells } = useMemo(() => planeCells(projects, notes), []);
 
   useEffect(() => {
     const wrapEl = wrap.current;
@@ -118,6 +129,7 @@ export default function WorldGrid() {
     let visible = false;
     let keyboardFocus = false;
     let previous = 0;
+    let pace = 1;
     let resumeAt = savedProject ? performance.now() + 4000 : 0;
     const rest = (ms) => {
       resumeAt = performance.now() + ms;
@@ -137,7 +149,11 @@ export default function WorldGrid() {
       if (drifting && now > resumeAt && previous) {
         const dt = Math.min(50, now - previous) / 1000;
         const gain = Math.min(1, (now - resumeAt) / 850);
-        const distance = dt * Math.min(32, state.tileW * 0.09) * gain;
+        // Brake quickly for reading, then coast back to cruise speed.
+        const target = reading.current ? 0.045 : 1;
+        const seconds = reading.current ? 0.11 : 0.34;
+        pace += (target - pace) * (1 - Math.exp(-dt / seconds));
+        const distance = dt * Math.min(44, state.tileW * 0.12) * gain * pace;
         state.tx -= distance;
         state.x -= distance;
         state.ty -= distance * 0.22;
@@ -159,7 +175,8 @@ export default function WorldGrid() {
         state.y += (state.ty - state.y) * ease;
       }
       render();
-      if (drifting || flight || Math.abs(state.x - state.tx) + Math.abs(state.y - state.ty) > 0.2) update();
+      if (drifting || flight || Math.abs(state.x - state.tx) + Math.abs(state.y - state.ty) > 0.2)
+        update();
     }
     jump.current = (slug) => {
       const i = cells.findIndex((cell) => cell.project?.slug === slug);
@@ -288,7 +305,14 @@ export default function WorldGrid() {
   }, [COLS, ROWS, cells, still]);
 
   return (
-    <section id="world" className="relative bg-ink text-bone">
+    <section
+      id="world"
+      className="relative bg-ink text-bone"
+      onPointerMove={trackReading}
+      onPointerLeave={() => {
+        reading.current = false;
+      }}
+    >
       <div className="map-nav gutter">
         <div>
           <h2 className="t-display">Atlas</h2>
@@ -316,7 +340,8 @@ export default function WorldGrid() {
       <div className="atlas-finder gutter" data-still={still || undefined}>
         <div className="atlas-readout" aria-live="polite">
           <span className="t-mono">
-            {label ? label.index : projects.length} / {label ? projects.length : 'Projects'}
+            {label ? String(projects.indexOf(label) + 1).padStart(2, '0') : projects.length} /{' '}
+            {label ? projects.length : 'Projects'}
           </span>
           {label && <span>{label.title}</span>}
           {selected && (!preview || preview === selected) && (
