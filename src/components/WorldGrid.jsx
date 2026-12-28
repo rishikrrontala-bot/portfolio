@@ -1,8 +1,11 @@
-import { useEffect, useRef, useMemo } from 'react';
+import { useEffect, useRef, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { projects, worldFragments } from '../data/site';
-import { planeCells } from '../lib/world';
+import { centerOffset, planeCells } from '../lib/world';
+import { useArtwork } from '../lib/artwork';
+import { useReducedMotion } from '../lib/hooks';
+import './atlas-strip.css';
 import ProjectPlate from './ProjectPlate';
 
 /**
@@ -13,11 +16,30 @@ import ProjectPlate from './ProjectPlate';
  * scroll vertically through it.
  */
 let savedPoint = null;
+let savedProject = null;
 export default function WorldGrid() {
   const wrap = useRef(null);
   const plane = useRef(null);
 
   const nudge = useRef(null);
+  const jump = useRef(null);
+  const strip = useRef(null);
+  const { paused } = useArtwork();
+  const reduced = useReducedMotion();
+  const still = paused || reduced;
+  const [selected, select] = useState(savedProject);
+  const [preview, previewProject] = useState(null);
+  const label = preview ?? selected;
+
+  function locate(project, button) {
+    const row = strip.current;
+    const left = button.offsetLeft + button.offsetWidth / 2 - row.clientWidth / 2;
+    row.scrollTo({ left, behavior: still ? 'instant' : 'smooth' });
+    savedProject = project;
+    select(project);
+    previewProject(null);
+    jump.current?.(project.slug);
+  }
 
   /* Interleave work and thinking so the plane reads as an index, not a gallery. */
   const { cols: COLS, rows: ROWS, cells } = useMemo(() => planeCells(projects, worldFragments), []);
@@ -28,7 +50,7 @@ export default function WorldGrid() {
     if (!wrapEl || !planeEl) return undefined;
 
     const tiles = Array.from(planeEl.children);
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let flight = null;
     const wrapNumber = (min, max, x) => min + ((((x - min) % (max - min)) + (max - min)) % (max - min));
     let raf = 0;
     const update = () => {
@@ -48,6 +70,8 @@ export default function WorldGrid() {
     };
 
     const measure = () => {
+      const old = state.tileW;
+      const oldH = state.tileH;
       const w = wrapEl.clientWidth;
       const h = wrapEl.clientHeight;
       // Tiles wrap within one grid period, so the period must be at least one
@@ -59,6 +83,11 @@ export default function WorldGrid() {
         h / ((ROWS - 1) * 0.81),
       );
       state.tileH = state.tileW * 0.81;
+      if (old && oldH) {
+        flight = null;
+        state.x = state.tx = (state.tx * state.tileW) / old;
+        state.y = state.ty = (state.ty * state.tileH) / oldH;
+      }
       tiles.forEach((t) => {
         t.style.width = `${state.tileW - 16}px`;
         t.style.height = `${state.tileH - 16}px`;
@@ -85,13 +114,36 @@ export default function WorldGrid() {
       });
     };
 
-    function draw() {
+    function draw(now) {
       raf = 0;
-      const ease = motion.matches || state.dragging ? 1 : 0.26;
-      state.x += (state.tx - state.x) * ease;
-      state.y += (state.ty - state.y) * ease;
+      if (flight) {
+        const t = Math.min(1, Math.max(0, (now - flight.start) / 630));
+        const progress = 1 - (1 - t) ** 4;
+        state.x = flight.x + (state.tx - flight.x) * progress;
+        state.y = flight.y + (state.ty - flight.y) * progress;
+        if (t === 1) flight = null;
+      } else {
+        const ease = still || state.dragging ? 1 : 0.26;
+        state.x += (state.tx - state.x) * ease;
+        state.y += (state.ty - state.y) * ease;
+      }
       render();
-      if (Math.abs(state.x - state.tx) + Math.abs(state.y - state.ty) > 0.2) update();
+      if (flight || Math.abs(state.x - state.tx) + Math.abs(state.y - state.ty) > 0.2) update();
+    }
+    jump.current = (slug) => {
+      const i = cells.findIndex((cell) => cell.project?.slug === slug);
+      if (i < 0) return;
+      flight = still ? null : { start: performance.now(), x: state.x, y: state.y };
+      state.tx = centerOffset(state.x, i % COLS, state.tileW, COLS, wrapEl.clientWidth);
+      state.ty = centerOffset(state.y, Math.floor(i / COLS), state.tileH, ROWS, wrapEl.clientHeight);
+      update();
+    };
+    function interrupt() {
+      flight = null;
+      state.tx = state.x;
+      state.ty = state.y;
+      savedProject = null;
+      select(null);
     }
     measure();
     if (savedPoint) {
@@ -101,9 +153,17 @@ export default function WorldGrid() {
       state.x = state.tx = wrapEl.clientWidth < 720 ? 16 : 54;
       state.y = state.ty = 10;
     }
+    if (savedProject) {
+      const activeButton = strip.current.querySelector('[aria-pressed=true]');
+      if (activeButton) {
+        strip.current.scrollLeft =
+          activeButton.offsetLeft + (activeButton.offsetWidth - strip.current.clientWidth) / 2;
+      }
+    }
     render();
     const down = (e) => {
       if (e.button !== 0 || !e.isPrimary) return;
+      if (flight) interrupt();
       Object.assign(state, { dragging: true, moved: false, lastX: e.clientX, lastY: e.clientY });
     };
     const move = (e) => {
@@ -111,7 +171,10 @@ export default function WorldGrid() {
       const dx = e.clientX - state.lastX,
         dy = e.clientY - state.lastY;
       if (!state.moved && Math.hypot(dx, dy) < 6) return;
-      if (!state.moved) wrapEl.setPointerCapture?.(e.pointerId);
+      if (!state.moved) {
+        interrupt();
+        wrapEl.setPointerCapture?.(e.pointerId);
+      }
       state.moved = true;
       state.lastX = e.clientX;
       state.lastY = e.clientY;
@@ -134,6 +197,9 @@ export default function WorldGrid() {
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
     nudge.current = (dx, dy) => {
+      if (flight) interrupt();
+      savedProject = null;
+      select(null);
       state.tx += state.tileW * dx;
       state.ty += state.tileH * dy;
       update();
@@ -150,6 +216,7 @@ export default function WorldGrid() {
       if (state.dragging) return;
       const i = tiles.findIndex((t) => t.contains(e.target));
       if (i < 0) return;
+      interrupt();
       const [px, py] = at(i, state.x, state.y);
       state.tx = state.x + (wrapEl.clientWidth - state.tileW) / 2 - px;
       state.ty = state.y + (wrapEl.clientHeight - state.tileH) / 2 - py;
@@ -175,14 +242,14 @@ export default function WorldGrid() {
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
     };
-  }, [COLS, ROWS]);
+  }, [COLS, ROWS, cells, still]);
 
   return (
     <section id="world" className="relative bg-ink text-bone">
       <div className="map-nav gutter">
         <div>
           <h2 className="t-display">Atlas</h2>
-          <p>Drag to explore all {projects.length} projects, or use the arrows.</p>
+          <p>Pick a cover to find its project, or drag the map to explore.</p>
         </div>
         <div className="atlas-controls">
           {[
@@ -203,11 +270,59 @@ export default function WorldGrid() {
           ))}
         </div>
       </div>
+      <div className="atlas-finder gutter" data-still={still || undefined}>
+        <div className="atlas-readout" aria-live="polite">
+          <span className="t-mono">
+            {label ? label.index : projects.length} / {label ? projects.length : 'Projects'}
+          </span>
+          {label && <span>{label.title}</span>}
+          {selected && (!preview || preview === selected) && (
+            <Link id="atlas-open" to={'/work/' + selected.slug} state={{ from: 'world' }}>
+              Open project
+            </Link>
+          )}
+        </div>
+        <div
+          ref={strip}
+          className="atlas-strip"
+          role="group"
+          aria-label="Find a project on the map"
+          data-lenis-prevent-horizontal=""
+          onPointerLeave={() => previewProject(null)}
+        >
+          {projects.map((project) => (
+            <button
+              key={project.slug}
+              type="button"
+              aria-label={'Find ' + project.title}
+              aria-pressed={selected === project}
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') previewProject(project);
+              }}
+              onFocus={(e) => {
+                if (e.target.matches(':focus-visible')) previewProject(project);
+              }}
+              onBlur={() => previewProject(null)}
+              onClick={(e) => locate(project, e.currentTarget)}
+            >
+              <span aria-hidden="true">
+                <ProjectPlate
+                  project={project}
+                  variant="cover"
+                  showIndex={false}
+                  className="h-full w-full"
+                />
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
       <div
         ref={wrap}
         role="region"
         aria-label="Draggable index of work and notes. Use arrow keys to move."
         tabIndex={0}
+        data-still={still || undefined}
         className="plane-window relative w-full overflow-hidden select-none"
         style={{
           height: 'clamp(420px, 74vh, 760px)',
@@ -218,7 +333,7 @@ export default function WorldGrid() {
         <div ref={plane} className="absolute inset-0">
           {cells.map((cell, i) => (
             <div key={i} className="absolute left-0 top-0 m-2 will-change-transform">
-              <Cell cell={cell} />
+              <Cell cell={cell} selected={selected?.slug === cell.project?.slug && !!selected} />
             </div>
           ))}
         </div>
@@ -238,12 +353,13 @@ export default function WorldGrid() {
   );
 }
 
-function Cell({ cell }) {
+function Cell({ cell, selected }) {
   if (cell.kind === 'project') {
     return (
       <Link
         state={{ from: 'world' }}
         to={`/work/${cell.project.slug}`}
+        data-selected={selected || undefined}
         className="atlas-project group block h-full w-full"
         id={'map-' + cell.project.slug}
         draggable={false}

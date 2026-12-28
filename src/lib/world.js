@@ -57,3 +57,10 @@ export function planeCells(projects, fragments) {
 
   return { cols, rows, cells };
 }
+
+// Choose the nearest copy of a tile on the repeating plane.
+export function centerOffset(offset, index, size, count, viewport) {
+  const period = count * size;
+  const target = viewport / 2 - (index + 0.5) * size;
+  return target + Math.round((offset - target) / period) * period;
+}

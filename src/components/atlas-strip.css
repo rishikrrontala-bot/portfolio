@@ -1,0 +1,113 @@
+.atlas-finder {
+  padding-bottom: 18px;
+  scroll-margin-top: 84px;
+}
+.atlas-readout {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.4vw, 28px);
+  min-height: 46px;
+  font-size: clamp(15px, 1.25vw, 22px);
+  font-weight: 600;
+  border-top: 1px solid #f4f1ea40;
+}
+.atlas-readout .t-mono {
+  color: #ff9a70;
+  flex: none;
+}
+.atlas-readout span:nth-child(2) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.atlas-readout a {
+  flex: none;
+  margin-left: auto;
+  padding-block: 12px;
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+}
+.atlas-strip {
+  display: flex;
+  position: relative;
+  overflow-x: auto;
+  gap: 4px;
+  padding-block: 6px 10px;
+  scrollbar-width: thin;
+  scrollbar-color: #a49f96 #26231f;
+  overscroll-behavior-x: contain;
+}
+.atlas-strip button {
+  flex: 1 0 27px;
+  min-width: 0;
+  height: clamp(56px, 5.4vw, 94px);
+  position: relative;
+  overflow: hidden;
+  border-radius: 3px;
+  opacity: 0.69;
+  transition:
+    flex-grow 0.4s cubic-bezier(0.2, 0.78, 0.25, 1),
+    opacity 0.18s;
+}
+.atlas-strip button > span {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.atlas-strip button img {
+  object-fit: cover;
+  height: 100%;
+  width: 100%;
+}
+.atlas-strip button:is(:focus-visible, [aria-pressed='true']) {
+  opacity: 1;
+  flex-grow: 4;
+}
+.atlas-strip button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 3px #ff804e;
+}
+.atlas-strip button:focus-visible {
+  outline: 2px solid var(--bone);
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  .atlas-strip button:hover {
+    opacity: 1;
+    flex-grow: 4;
+  }
+}
+.atlas-project[data-selected] {
+  outline: 2px solid #ff804e;
+  outline-offset: 4px;
+}
+.atlas-project[data-selected] p:first-child {
+  color: #ff9a70;
+}
+.atlas-finder[data-still] button {
+  flex-grow: 1;
+  transition: none;
+}
+.plane-window[data-still] .atlas-project * {
+  transition: none;
+}
+@media (max-width: 960px) {
+  .atlas-strip button {
+    flex: 0 0 66px;
+    height: 54px;
+  }
+  .atlas-readout .t-mono {
+    font-size: 10px;
+    letter-spacing: 0.07em;
+  }
+  .atlas-readout a {
+    font-size: 14px;
+  }
+}
+
+.atlas-strip button,
+.atlas-readout a {
+  scroll-margin-top: 90px;
+}

@@ -79,3 +79,16 @@ test('fragments repeat only when the grid has more squares than fragments', () =
   const used = cells.filter((c) => c.kind !== 'project');
   assert.equal(new Set(used).size, used.length, 'a fragment repeated although there were enough');
 });
+
+import { centerOffset } from '../src/lib/world.js';
+test('Atlas jumps center each tile along the shortest wrapped path', () => {
+  for (const width of [320, 390, 1440, 2400]) {
+    for (const offset of [-4200, -880, 0, 7890]) {
+      for (let i = 0; i < 8; i++) {
+        const x = centerOffset(offset, i, 350, 8, width);
+        assert.ok(Math.abs(x - offset) <= 1400);
+        assert.ok(Number.isInteger((x + (i + 0.5) * 350 - width / 2) / 2800));
+      }
+    }
+  }
+});
