@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import Hero from '../components/Hero';
 import IslandPreview from '../components/IslandPreview';
 import WorkIndex from '../components/WorkIndex';
@@ -10,7 +10,8 @@ import { projects } from '../data/site';
 
 const island = projects.find((project) => project.slug === 'dynamic-island');
 
-export default function Home({ phase }) {
+export default function Home() {
+  const phase = useOutletContext();
   return (
     <PageShell>
       <Hero phase={phase} />

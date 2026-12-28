@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
-import { AnimatePresence } from 'framer-motion';
+import { Outlet, useLocation } from 'react-router-dom';
 import { ScrollTrigger } from './lib/gsap';
 import { useSmoothScroll, useViewportUnit, scrollTo } from './lib/hooks';
 import { Artwork } from './lib/artwork';
@@ -8,9 +7,6 @@ import Preloader from './components/Preloader';
 import Nav from './components/Nav';
 import InkCursor from './components/InkCursor';
 import { Grain } from './components/Atmosphere';
-import Home from './pages/Home';
-import Project from './pages/Project';
-import NotFound from './pages/NotFound';
 
 export default function App() {
   const location = useLocation();
@@ -44,13 +40,7 @@ export default function App() {
       <InkCursor />
       {entered && <Nav />}
       <div style={{ display: 'contents' }} inert={!entered || undefined} id="page-content">
-        <AnimatePresence mode="wait" initial={false}>
-          <Routes location={location} key={location.pathname}>
-            <Route path="/" element={<Home phase={phase} />} />
-            <Route path="/work/:slug" element={<Project />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </AnimatePresence>
+        <Outlet key={location.pathname} context={phase} />
       </div>
       {!entered && (
         <Preloader

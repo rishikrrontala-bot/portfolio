@@ -62,7 +62,7 @@ function ProjectStage({ project, position, total, direction, still, onStep }) {
 
   return (
     <figure className="work-stage">
-      <Link
+      <Link viewTransition
         to={`/work/${project.slug}`}
         state={{ from: 'work' }}
         aria-label={`View ${project.title}`}
@@ -146,7 +146,7 @@ function WorkRows({ shown, active, view, onSelect }) {
     <ul className={`grid work-rows work-rows-${view}`}>
       {shown.map((project) => (
         <li key={project.slug} className={project.slug === active ? 'is-active' : undefined}>
-          <Link
+          <Link viewTransition
             id={`open-${project.slug}`}
             to={`/work/${project.slug}`}
             state={{ from: 'work' }}
@@ -173,7 +173,7 @@ function WorkRows({ shown, active, view, onSelect }) {
           <ul className="work-row-links" aria-label={`${project.title} project links`}>
             {project.demo && (
               <li>
-                <Link
+                <Link viewTransition
                   id={'demo-' + project.slug}
                   to={'/work/' + project.slug}
                   state={{ from: 'work', section: 'demo' }}

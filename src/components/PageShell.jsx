@@ -1,16 +1,47 @@
 import { useLayoutEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
+import { useArtwork } from '../lib/artwork';
+import './project-zoom.css';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import { ScrollTrigger } from '../lib/gsap';
 import { useReducedMotion, getLenis } from '../lib/hooks';
 
-const EASE = [0.16, 1, 0.3, 1];
+// Zoom the whole snapshot around the visible cover. Text-only rows on small
+// screens use their own bounds when the sticky preview is out of view.
+function zoomTarget(link) {
+  const slug = link.hash.split('/').pop();
+  const preview = document.getElementById('work-preview');
+  const cover = link.id === 'atlas-open' ? document.getElementById('map-' + slug) : link;
+  const candidates = [cover?.querySelector('img'), preview?.hash === link.hash && preview, link];
+  for (const node of candidates) {
+    if (!node) continue;
+    const { left, top, width, height } = node.getBoundingClientRect();
+    if (
+      !width ||
+      !height ||
+      top >= innerHeight ||
+      top + height <= 0 ||
+      left >= innerWidth ||
+      left + width <= 0
+    )
+      continue;
+    const x = left + width / 2,
+      y = top + height / 2;
+    const scale = Math.min(5, Math.max(1.6, innerWidth / width, innerHeight / height));
+    return `translate(${innerWidth / 2 - x * scale}px, ${innerHeight / 2 - y * scale}px) scale(${scale})`;
+  }
+}
 const positions = new Map();
 let lastIndex = null;
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
 export default function PageShell({ children, className = '' }) {
   const reduced = useReducedMotion();
+  const { paused } = useArtwork();
+  const still = reduced || paused;
+  const motionOff = useRef(still);
+  useLayoutEffect(() => {
+    motionOff.current = still;
+  }, [still]);
   const { key, pathname, state } = useLocation(),
     kind = useNavigationType();
   const content = useRef(null);
@@ -21,7 +52,7 @@ export default function PageShell({ children, className = '' }) {
     const target = state?.section ? document.getElementById(state.section) : null;
     const active = remembered?.id && document.getElementById(remembered.id);
     const y = remembered
-      ? active
+      ? active && remembered.width !== innerWidth && active.id !== 'work-preview'
         ? active.getBoundingClientRect().top + scrollY - remembered.offset
         : remembered.y
       : target
@@ -39,15 +70,35 @@ export default function PageShell({ children, className = '' }) {
       const focus = active || target || el.querySelector('h1');
       if (focus) {
         if (!active) focus.setAttribute('tabindex', '-1');
+        el.dataset.restoring = '';
         focus.focus({ preventScroll: true });
+        delete el.dataset.restoring;
       }
     }
+    const root = document.documentElement;
+    const returning = pathname === '/' && active && remembered.zoom;
+    const opening = pathname !== '/' && lastIndex?.path === pathname && lastIndex.zoom;
+    const transform = returning ? zoomTarget(active) : opening;
+    root.dataset.zoom = !motionOff.current && transform ? (returning ? 'out' : 'in') : 'none';
+    if (transform) root.style.setProperty('--project-zoom', transform);
     const savePosition = (e) => {
       const link = e.target.closest('a[href^="#/"]');
-      if (!link) return;
-      const record = { id: link.id, y: window.scrollY, offset: link.getBoundingClientRect().top };
+      if (!link || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const record = {
+        id: link.id,
+        width: innerWidth,
+        y: window.scrollY,
+        offset: link.getBoundingClientRect().top,
+      };
       positions.set(key, record);
-      if (pathname === '/' && link.closest('#work')) lastIndex = record;
+      if (pathname === '/') {
+        lastIndex = null;
+        if (link.closest('#work, #world')) {
+          record.path = link.hash.slice(1);
+          record.zoom = zoomTarget(link);
+          lastIndex = record;
+        }
+      }
     };
     el.addEventListener('click', savePosition, true);
     const id = setTimeout(() => ScrollTrigger.refresh(), 100);
@@ -56,33 +107,9 @@ export default function PageShell({ children, className = '' }) {
       el.removeEventListener('click', savePosition, true);
     };
   }, [kind, key, pathname, state?.section, state?.returning]);
-  if (reduced)
-    return (
-      <main ref={content} className={className}>
-        {children}
-      </main>
-    );
   return (
-    <>
-      <motion.div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-[85] bg-ink"
-        style={{ transformOrigin: 'top' }}
-        initial={{ scaleY: 1 }}
-        animate={{ scaleY: 0, transition: { duration: 0.54, ease: EASE } }}
-        exit={{ scaleY: 0, transition: { duration: 0 } }}
-      />
-      <motion.div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-[86] bg-ink"
-        style={{ transformOrigin: 'bottom' }}
-        initial={{ scaleY: 0 }}
-        animate={{ scaleY: 0 }}
-        exit={{ scaleY: 1, transition: { duration: 0.36, ease: EASE } }}
-      />
-      <main ref={content} className={className}>
-        {children}
-      </main>
-    </>
+    <main ref={content} className={className}>
+      {children}
+    </main>
   );
 }

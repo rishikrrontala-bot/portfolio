@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { identity, projects } from '../data/site';
 import { ProjectDemo } from '../components/ProjectDemo';
 import { scrollTo } from '../lib/hooks';
@@ -179,6 +179,7 @@ function ProjectCover({ project }) {
 
 export default function Project() {
   const { slug } = useParams();
+  const { state } = useLocation();
   const index = projects.findIndex((project) => project.slug === slug);
   const project = projects[index];
   const next = projects[(index + 1) % projects.length];
@@ -199,8 +200,8 @@ export default function Project() {
       <article key={slug}>
         <header className="project-head gutter">
           <div className="project-crumbs">
-            <Link to="/" state={{ section: 'work', returning: true }} className="project-text-link">
-              <span aria-hidden="true">← </span>Project index
+            <Link viewTransition to="/" state={{ section: 'work', returning: true }} className="project-text-link">
+              <span aria-hidden="true">← </span>{state?.from === 'world' ? 'Back to Atlas' : 'Project index'}
             </Link>
             <span className="t-mono">
               {project.status} / {project.year}

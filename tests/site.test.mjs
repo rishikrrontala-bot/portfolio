@@ -47,10 +47,13 @@ test('free-form tags are gone for good — they are what turned five filters int
 
 /* ── order and numbering ────────────────────────────────────────────────── */
 
-test('projects run newest first and are numbered 01, 02, … with no gaps', () => {
+test('Selected Work has featured ends, chronological middle and continuous numbering', () => {
+  const order = projects.map(p => p.slug);
+  assert.deepEqual(order.slice(0, 3), ['blackout', 'dynamic-island', 'saksi']);
+  assert.deepEqual(order.slice(-3), ['loop-room', 'baseline', 'earshot']);
   projects.forEach((p, i) => {
     assert.equal(p.index, String(i + 1).padStart(2, '0'));
-    if (i) assert.ok(projects[i - 1].date >= p.date, `${projects[i - 1].slug} is listed before newer ${p.slug}`);
+    if (i > 3 && i < projects.length - 3) assert.ok(projects[i - 1].date >= p.date, `${projects[i - 1].slug} is listed before newer ${p.slug}`);
   });
 });
 

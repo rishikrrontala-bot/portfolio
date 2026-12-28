@@ -40,7 +40,7 @@ export const about = {
 export const categories = ['AI & ML', 'Health & Science', 'Education', 'Tools', 'Interactive'];
 
 // One object per project. Order here does not matter — `projects` below sorts
-// newest first by `date` (YYYY-MM-DD, when it was finished or submitted) and
+// by featured position, then by completion date (YYYY-MM-DD) and
 // numbers them, so `index` and `year` are never written by hand.
 //
 // Projects can have public links, a demo inside the portfolio, or both. A link marked
@@ -584,7 +584,7 @@ const work = [
     role: 'I wrote, organized and published the guide.',
     status: 'Published',
     category: 'Health & Science',
-    hue: 185,
+    hue: 205,
     summary: 'A plainspoken guide to anxiety for teens, with exercises and people to reach out to.',
     lead: 'I wrote this guide for teens who are trying to put a name to what they feel, and for the friends who want to help.',
     body: [
@@ -611,7 +611,7 @@ const work = [
     role: 'I designed the protocol and built the modem and browser interface with AI assistance.',
     status: 'Shipped',
     category: 'Interactive',
-    hue: 351,
+    hue: 358,
     summary: 'Play a short message as sound and let nearby phones turn the tones back into text.',
     lead: 'You can send a text across a room with both phones in airplane mode. The message travels through the speaker.',
     body: [
@@ -803,8 +803,14 @@ const work = [
   },
 ];
 
+// Bookend the index and the next-project links with interactive and technical builds.
+// New entries land in the middle automatically, newest first.
+const position = new Map([
+  ['blackout', -3], ['dynamic-island', -2], ['saksi', -1],
+  ['loop-room', 1], ['baseline', 2], ['earshot', 3],
+]);
 export const projects = [...work]
-  .sort((a, b) => b.date.localeCompare(a.date))
+  .sort((a, b) => (position.get(a.slug) ?? 0) - (position.get(b.slug) ?? 0) || b.date.localeCompare(a.date))
   .map((p, i) => ({
     ...p,
     index: String(i + 1).padStart(2, '0'),

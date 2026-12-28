@@ -1,5 +1,5 @@
-import { useEffect, useRef, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useLayoutEffect, useRef, useMemo, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 
 import { projects as catalog, worldFragments } from '../data/site';
 import tones from '../data/atlas-tones.json';
@@ -16,11 +16,11 @@ import ProjectPlate from './ProjectPlate';
  * Desktop drags in 2D; touch drags horizontally only so the page can still
  * scroll vertically through it.
  */
-// Atlas has its own visual order. Keep the chronological work index intact.
+// Atlas has its own visual order. Keep it independent of Selected Work.
 const projects = [...catalog].sort((a, b) => (tones[a.slug] ?? 255) - (tones[b.slug] ?? 255));
 const notes = projects.map((project) => worldFragments.find((note) => note.slug === project.slug));
-let savedPoint = null;
-let savedProject = null;
+const atlasPositions = new Map();
+let lastPoint = null;
 export default function WorldGrid() {
   const wrap = useRef(null);
   const plane = useRef(null);
@@ -38,7 +38,9 @@ export default function WorldGrid() {
   const { paused } = useArtwork();
   const reduced = useReducedMotion();
   const still = paused || reduced;
-  const [selected, select] = useState(savedProject);
+  const { key: entry } = useLocation();
+  const [selected, select] = useState(() => (atlasPositions.get(entry) ?? lastPoint)?.project ?? null);
+  const currentProject = useRef(selected);
   const [preview, previewProject] = useState(null);
   const label = preview ?? selected;
 
@@ -46,7 +48,7 @@ export default function WorldGrid() {
     const row = strip.current;
     const left = button.offsetLeft + button.offsetWidth / 2 - row.clientWidth / 2;
     row.scrollTo({ left, behavior: still ? 'instant' : 'smooth' });
-    savedProject = project;
+    currentProject.current = project;
     select(project);
     previewProject(null);
     jump.current?.(project.slug);
@@ -55,11 +57,13 @@ export default function WorldGrid() {
   /* Interleave work and thinking so the plane reads as an index, not a gallery. */
   const { cols: COLS, rows: ROWS, cells } = useMemo(() => planeCells(projects, notes), []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const wrapEl = wrap.current;
     const planeEl = plane.current;
     if (!wrapEl || !planeEl) return undefined;
 
+    const row = strip.current;
+    const savedPoint = atlasPositions.get(entry) ?? lastPoint;
     const tiles = Array.from(planeEl.children);
     let flight = null;
     const wrapNumber = (min, max, x) => min + ((((x - min) % (max - min)) + (max - min)) % (max - min));
@@ -130,7 +134,7 @@ export default function WorldGrid() {
     let keyboardFocus = false;
     let previous = 0;
     let pace = 1;
-    let resumeAt = savedProject ? performance.now() + 4000 : 0;
+    let resumeAt = savedPoint ? performance.now() + 4000 : 0;
     const rest = (ms) => {
       resumeAt = performance.now() + ms;
       previous = 0;
@@ -191,7 +195,7 @@ export default function WorldGrid() {
       flight = null;
       state.tx = state.x;
       state.ty = state.y;
-      savedProject = null;
+      currentProject.current = null;
       select(null);
     }
     measure();
@@ -202,13 +206,7 @@ export default function WorldGrid() {
       state.x = state.tx = wrapEl.clientWidth < 720 ? 16 : 54;
       state.y = state.ty = 10;
     }
-    if (savedProject) {
-      const activeButton = strip.current.querySelector('[aria-pressed=true]');
-      if (activeButton) {
-        strip.current.scrollLeft =
-          activeButton.offsetLeft + (activeButton.offsetWidth - strip.current.clientWidth) / 2;
-      }
-    }
+    if (savedPoint) row.scrollLeft = savedPoint.left;
     render();
     const down = (e) => {
       if (e.button !== 0 || !e.isPrimary) return;
@@ -250,7 +248,7 @@ export default function WorldGrid() {
     nudge.current = (dx, dy) => {
       rest(2400);
       if (flight) interrupt();
-      savedProject = null;
+      currentProject.current = null;
       select(null);
       state.tx += state.tileW * dx;
       state.ty += state.tileH * dy;
@@ -265,7 +263,7 @@ export default function WorldGrid() {
     };
     wrapEl.addEventListener('keydown', key);
     const focusIn = (e) => {
-      if (state.dragging) return;
+      if (state.dragging || wrapEl.closest('[data-restoring]')) return;
       keyboardFocus = e.target.matches(':focus-visible');
       const i = tiles.findIndex((t) => t.contains(e.target));
       if (i < 0) return;
@@ -288,7 +286,11 @@ export default function WorldGrid() {
     wrapEl.addEventListener('scroll', unscroll);
 
     return () => {
-      savedPoint = { x: state.tx / state.tileW, y: state.ty / state.tileH };
+      lastPoint = {
+        x: state.x / state.tileW, y: state.y / state.tileH,
+        left: row.scrollLeft, project: currentProject.current,
+      };
+      atlasPositions.set(entry, lastPoint);
       cancelAnimationFrame(raf);
       ro.disconnect();
       visibility.disconnect();
@@ -302,7 +304,7 @@ export default function WorldGrid() {
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
     };
-  }, [COLS, ROWS, cells, still]);
+  }, [COLS, ROWS, cells, still, entry]);
 
   return (
     <section
@@ -345,7 +347,7 @@ export default function WorldGrid() {
           </span>
           {label && <span>{label.title}</span>}
           {selected && (!preview || preview === selected) && (
-            <Link id="atlas-open" to={'/work/' + selected.slug} state={{ from: 'world' }}>
+            <Link viewTransition id="atlas-open" to={'/work/' + selected.slug} state={{ from: 'world' }}>
               Open project
             </Link>
           )}
@@ -425,6 +427,7 @@ function Cell({ cell, selected }) {
   if (cell.kind === 'project') {
     return (
       <Link
+        viewTransition
         state={{ from: 'world' }}
         to={`/work/${cell.project.slug}`}
         data-selected={selected || undefined}
