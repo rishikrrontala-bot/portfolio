@@ -114,25 +114,57 @@ export default function WorldGrid() {
       });
     };
 
+    // Keep the same wrapping coordinates for hand movement and idle drift.
+    let visible = false;
+    let keyboardFocus = false;
+    let previous = 0;
+    let resumeAt = savedProject ? performance.now() + 4000 : 0;
+    const rest = (ms) => {
+      resumeAt = performance.now() + ms;
+      previous = 0;
+      update();
+    };
+    const visibility = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      previous = 0;
+      if (visible) update();
+    });
+    visibility.observe(wrapEl);
+
     function draw(now) {
       raf = 0;
+      const drifting = visible && !still && !keyboardFocus && !state.dragging && !flight;
+      if (drifting && now > resumeAt && previous) {
+        const dt = Math.min(50, now - previous) / 1000;
+        const gain = Math.min(1, (now - resumeAt) / 850);
+        const distance = dt * Math.min(32, state.tileW * 0.09) * gain;
+        state.tx -= distance;
+        state.x -= distance;
+        state.ty -= distance * 0.22;
+        state.y -= distance * 0.22;
+      }
+      previous = now;
       if (flight) {
         const t = Math.min(1, Math.max(0, (now - flight.start) / 630));
         const progress = 1 - (1 - t) ** 4;
         state.x = flight.x + (state.tx - flight.x) * progress;
         state.y = flight.y + (state.ty - flight.y) * progress;
-        if (t === 1) flight = null;
+        if (t === 1) {
+          flight = null;
+          update();
+        }
       } else {
         const ease = still || state.dragging ? 1 : 0.26;
         state.x += (state.tx - state.x) * ease;
         state.y += (state.ty - state.y) * ease;
       }
       render();
-      if (flight || Math.abs(state.x - state.tx) + Math.abs(state.y - state.ty) > 0.2) update();
+      if (drifting || flight || Math.abs(state.x - state.tx) + Math.abs(state.y - state.ty) > 0.2) update();
     }
     jump.current = (slug) => {
       const i = cells.findIndex((cell) => cell.project?.slug === slug);
       if (i < 0) return;
+      rest(5500);
       flight = still ? null : { start: performance.now(), x: state.x, y: state.y };
       state.tx = centerOffset(state.x, i % COLS, state.tileW, COLS, wrapEl.clientWidth);
       state.ty = centerOffset(state.y, Math.floor(i / COLS), state.tileH, ROWS, wrapEl.clientHeight);
@@ -183,7 +215,9 @@ export default function WorldGrid() {
       update();
     };
     const up = () => {
+      if (!state.dragging) return;
       state.dragging = false;
+      rest(1400);
     };
     const click = (e) => {
       if (state.moved && e.detail !== 0) {
@@ -197,6 +231,7 @@ export default function WorldGrid() {
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
     nudge.current = (dx, dy) => {
+      rest(2400);
       if (flight) interrupt();
       savedProject = null;
       select(null);
@@ -214,6 +249,7 @@ export default function WorldGrid() {
     wrapEl.addEventListener('keydown', key);
     const focusIn = (e) => {
       if (state.dragging) return;
+      keyboardFocus = e.target.matches(':focus-visible');
       const i = tiles.findIndex((t) => t.contains(e.target));
       if (i < 0) return;
       interrupt();
@@ -225,6 +261,11 @@ export default function WorldGrid() {
     const unscroll = () => {
       if (wrapEl.scrollLeft || wrapEl.scrollTop) wrapEl.scrollTo(0, 0);
     };
+    const focusOut = () => {
+      keyboardFocus = false;
+      rest(1200);
+    };
+    wrapEl.addEventListener('focusout', focusOut);
     wrapEl.addEventListener('focusin', focusIn);
 
     wrapEl.addEventListener('scroll', unscroll);
@@ -233,6 +274,8 @@ export default function WorldGrid() {
       savedPoint = { x: state.tx / state.tileW, y: state.ty / state.tileH };
       cancelAnimationFrame(raf);
       ro.disconnect();
+      visibility.disconnect();
+      wrapEl.removeEventListener('focusout', focusOut);
       wrapEl.removeEventListener('pointerdown', down);
       wrapEl.removeEventListener('keydown', key);
       wrapEl.removeEventListener('focusin', focusIn);

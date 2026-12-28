@@ -11,14 +11,14 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
 export default function PageShell({ children, className = '' }) {
   const reduced = useReducedMotion();
-  const location = useLocation(),
+  const { key, pathname, state } = useLocation(),
     kind = useNavigationType();
   const content = useRef(null);
   useLayoutEffect(() => {
     const el = content.current;
-    const state = location.state || {};
-    const remembered = kind === 'POP' ? positions.get(location.key) : state.returning ? lastIndex : null;
-    const target = state.section ? document.getElementById(state.section) : null;
+    // Only restore on navigation. Artwork toggles can recreate the router location object.
+    const remembered = kind === 'POP' ? positions.get(key) : state?.returning ? lastIndex : null;
+    const target = state?.section ? document.getElementById(state.section) : null;
     const active = remembered?.id && document.getElementById(remembered.id);
     const y = remembered
       ? active
@@ -46,8 +46,8 @@ export default function PageShell({ children, className = '' }) {
       const link = e.target.closest('a[href^="#/"]');
       if (!link) return;
       const record = { id: link.id, y: window.scrollY, offset: link.getBoundingClientRect().top };
-      positions.set(location.key, record);
-      if (location.pathname === '/' && link.closest('#work')) lastIndex = record;
+      positions.set(key, record);
+      if (pathname === '/' && link.closest('#work')) lastIndex = record;
     };
     el.addEventListener('click', savePosition, true);
     const id = setTimeout(() => ScrollTrigger.refresh(), 100);
@@ -55,7 +55,7 @@ export default function PageShell({ children, className = '' }) {
       clearTimeout(id);
       el.removeEventListener('click', savePosition, true);
     };
-  }, [kind, location]);
+  }, [kind, key, pathname, state?.section, state?.returning]);
   if (reduced)
     return (
       <main ref={content} className={className}>
