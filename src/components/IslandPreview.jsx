@@ -80,17 +80,12 @@ export default function IslandPreview() {
     const screen = pane.current;
     const feature = screen.closest('.island-feature');
     if (still || !feature) return;
-    // Hinge the display at its bottom edge. Leave the controls on the page
-    // so their hit targets stay put while the screen settles.
+    // Keep the display face-on throughout the scroll.
     const ctx = gsap.context(() => {
       gsap.timeline({
         scrollTrigger: { trigger: screen, start: 'top 102%', end: 'top 59%', scrub: true },
         defaults: { ease: 'power2.out' },
       })
-        .from(screen, {
-          transformOrigin: '50% 100%', transformPerspective: 1400,
-          rotateX: -37, scale: 0.87, duration: 1,
-        }, 0)
         .from('.island-backdrop', { scale: 1.28, duration: 1 }, 0)
         .from('.feature-copy h2', { xPercent: -6, duration: 0.8 }, 0);
     }, feature);
