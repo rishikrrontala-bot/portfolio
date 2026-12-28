@@ -103,8 +103,8 @@ export default function NameLens({ available, still }) {
       >
         {identity.headline.map((word) => (
           <span key={word} className="line-mask">
-            <span data-hero-word className="word" style={{ display: 'block' }}>
-              {word}
+            <span data-hero-word className="word">
+              <span className="name-lens-lettering">{word}</span>
             </span>
           </span>
         ))}

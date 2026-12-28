@@ -1,6 +1,8 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { projects, categories } from '../data/site';
+import { useArtwork } from '../lib/artwork';
+import { useReducedMotion } from '../lib/hooks';
 import ProjectPlate from './ProjectPlate';
 import './work-index.css';
 
@@ -22,12 +24,41 @@ function selectInitial(locationState) {
   };
 }
 
-function ProjectStage({ project, position, total, onStep }) {
+function ProjectStage({ project, position, total, direction, still, onStep }) {
   // The last decoded capture stays visible while the next one loads.
   const [lastCapture, setLastCapture] = useState(project);
-  const [opened, setOpened] = useState(project.slug);
+  const [opened, setOpened] = useState('');
+  const incoming = useRef(null);
+  const touchOrigin = useRef(null);
+  const swipedAt = useRef(-Infinity);
   const current = project.slug === lastCapture.slug;
-  const expose = () => setOpened(project.slug);
+  const expose = () => {
+    if (still) setLastCapture(project);
+    else setOpened(project.slug);
+  };
+
+  useEffect(() => {
+    if (current) return;
+    // Cached captures and generated plates can be ready without a load event.
+    const check = requestAnimationFrame(() => {
+      const image = incoming.current?.querySelector('img');
+      if (image && !image.complete) return;
+      if (still) setLastCapture(project);
+      else setOpened(project.slug);
+    });
+    return () => cancelAnimationFrame(check);
+  }, [project, current, still]);
+
+  const endSwipe = (event) => {
+    const start = touchOrigin.current;
+    touchOrigin.current = null;
+    if (!start || event.pointerId !== start.id) return;
+    const x = event.clientX - start.x;
+    const y = event.clientY - start.y;
+    if (Math.abs(x) < 42 || Math.abs(x) < Math.abs(y) * 1.5) return;
+    swipedAt.current = event.timeStamp;
+    onStep(x < 0 ? 1 : -1);
+  };
 
   return (
     <figure className="work-stage">
@@ -37,6 +68,24 @@ function ProjectStage({ project, position, total, onStep }) {
         aria-label={`View ${project.title}`}
         id="work-preview"
         className="work-viewfinder"
+        onKeyDown={(event) => {
+          if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+          event.preventDefault();
+          onStep(event.key === 'ArrowLeft' ? -1 : 1);
+        }}
+        onPointerDown={(event) => {
+          if (event.pointerType !== 'touch' || !event.isPrimary) return;
+          swipedAt.current = -Infinity;
+          touchOrigin.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        }}
+        onPointerUp={endSwipe}
+        onPointerCancel={() => {
+          touchOrigin.current = null;
+        }}
+        onClick={(event) => {
+          if (event.detail && event.timeStamp - swipedAt.current < 400) event.preventDefault();
+        }}
       >
         <div className="work-frame work-frame-underlay" key={lastCapture.slug} aria-hidden="true">
           <ProjectPlate
@@ -49,10 +98,16 @@ function ProjectStage({ project, position, total, onStep }) {
         {!current && (
           <div
             className={`work-frame work-frame-incoming${opened === project.slug ? ' is-open' : ''}`}
+            data-direction={direction < 0 ? 'back' : 'forward'}
             key={project.slug}
+            ref={incoming}
             onLoadCapture={expose}
             onErrorCapture={expose}
-            onAnimationEnd={() => setLastCapture(project)}
+            onAnimationEnd={(event) => {
+              if (event.target === event.currentTarget && event.animationName === 'work-frame-open') {
+                setLastCapture(project);
+              }
+            }}
             aria-hidden="true"
           >
             <ProjectPlate
@@ -146,7 +201,11 @@ function WorkRows({ shown, active, view, onSelect }) {
 
 export default function WorkIndex() {
   const { state, key } = useLocation();
+  const { paused } = useArtwork();
+  const reduced = useReducedMotion();
+  const still = paused || reduced;
   const [selection, setSelection] = useState(() => byEntry.get(key) ?? selectInitial(state));
+  const [changedView, setChangedView] = useState(false);
   const viewId = useId();
   const shown =
     selection.filter === ALL
@@ -176,19 +235,24 @@ export default function WorkIndex() {
   const selectFilter = (filter) => {
     const available =
       filter === ALL ? projects : projects.filter((project) => project.category === filter);
+    const next = available.find((project) => project.slug === active?.slug) ?? available[0];
     update({
       filter,
-      active: available.find((project) => project.slug === active?.slug)?.slug ?? available[0]?.slug,
+      active: next?.slug,
+      direction: projects.indexOf(next) < projects.indexOf(active) ? -1 : 1,
     });
   };
-  const selectProject = (slug) => update({ active: slug });
+  const selectProject = (slug) => update({
+    active: slug,
+    direction: shown.findIndex((project) => project.slug === slug) < shown.indexOf(active) ? -1 : 1,
+  });
   const step = (direction) => {
     const next = (shown.indexOf(active) + direction + shown.length) % shown.length;
-    selectProject(shown[next].slug);
+    update({ active: shown[next].slug, direction });
   };
 
   return (
-    <section id="work" className="work-index" aria-labelledby="work-title">
+    <section id="work" className="work-index" data-still={still || undefined} aria-labelledby="work-title">
       <div className="gutter">
         <header className="work-heading">
           <h2 id="work-title" className="t-display">
@@ -227,7 +291,10 @@ export default function WorkIndex() {
                   name={viewId}
                   value={view}
                   checked={selection.view === view}
-                  onChange={() => update({ view })}
+                  onChange={() => {
+                    setChangedView(true);
+                    update({ view });
+                  }}
                 />
                 <span>{label}</span>
               </label>
@@ -236,12 +303,14 @@ export default function WorkIndex() {
         </div>
 
         {active ? (
-          <div className={`work-body work-body-${selection.view}`}>
+          <div className={`work-body work-body-${selection.view}`} data-shift={changedView || undefined}>
             {selection.view === 'index' && (
               <ProjectStage
                 project={active}
                 position={shown.indexOf(active) + 1}
                 total={shown.length}
+                direction={selection.direction}
+                still={still}
                 onStep={step}
               />
             )}

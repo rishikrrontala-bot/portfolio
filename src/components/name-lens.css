@@ -33,6 +33,48 @@
   --lens-radius: min(13vw, 0.95em);
 }
 
+.name-lens-title .word,
+.name-lens-lettering {
+  display: block;
+}
+
+/* The entrance timeline lifts each word. Archivo's width and weight axes
+   animate on the inner span so they don't compete for the same transform. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  #page-content:has(~ .opening.leaving)
+    .name-lens-title:not([data-still])
+    .name-lens-lettering {
+    animation: name-lens-print 580ms cubic-bezier(0.22, 0.76, 0.23, 1) 90ms both;
+  }
+
+  #page-content:has(~ .opening.leaving)
+    .name-lens-title:not([data-still])
+    .line-mask:nth-child(2)
+    .name-lens-lettering {
+    animation-delay: 148ms;
+  }
+
+  @keyframes name-lens-print {
+    0% {
+      font-stretch: 84%;
+      font-weight: 580;
+      color: #a83e22;
+      clip-path: inset(0 50% -0.06em 0);
+    }
+    64% {
+      font-stretch: 116%;
+      font-weight: 830;
+      clip-path: inset(0 0 -0.06em 0);
+    }
+    100% {
+      font-stretch: 118%;
+      font-weight: 800;
+      color: inherit;
+      clip-path: inset(0 0 -0.06em 0);
+    }
+  }
+}
+
 .name-lens-image,
 .name-lens-rim {
   position: absolute;

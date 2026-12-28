@@ -62,7 +62,7 @@ export default function Hero({ phase }) {
      under a rising veil rather than simply sliding away. The veil is its own
      element so the scrub never fights the entry timeline over opacity. */
   useEffect(() => {
-    if (reduced || !root.current) return undefined;
+    if (paused || reduced || !root.current) return undefined;
     const st = { trigger: root.current, start: 'top top', end: 'bottom top', scrub: 0.6 };
     const ctx = gsap.context(() => {
       gsap.to('[data-hero-type]', { yPercent: -22, ease: 'none', scrollTrigger: st });
@@ -75,7 +75,7 @@ export default function Hero({ phase }) {
       gsap.fromTo(veil.current, { opacity: 0 }, { opacity: 0.62, ease: 'none', scrollTrigger: st });
     }, root);
     return () => ctx.revert();
-  }, [reduced]);
+  }, [paused, reduced]);
 
   return (
     <section

@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { gsap } from '../lib/gsap';
+import { useReducedMotion } from '../lib/hooks';
 import now from '../assets/island/now.png';
 import agents from '../assets/island/agents.png';
 import devices from '../assets/island/devices.png';
@@ -70,6 +73,29 @@ export default function IslandPreview() {
   const [zoom, inspect] = useState(false);
   const pane = useRef(null);
   const hover = useRef(null);
+  const marker = useId();
+  const reduced = useReducedMotion();
+  const still = paused || reduced;
+  useLayoutEffect(() => {
+    const screen = pane.current;
+    const feature = screen.closest('.island-feature');
+    if (still || !feature) return;
+    // Hinge the display at its bottom edge. Leave the controls on the page
+    // so their hit targets stay put while the screen settles.
+    const ctx = gsap.context(() => {
+      gsap.timeline({
+        scrollTrigger: { trigger: screen, start: 'top 102%', end: 'top 59%', scrub: true },
+        defaults: { ease: 'power2.out' },
+      })
+        .from(screen, {
+          transformOrigin: '50% 100%', transformPerspective: 1400,
+          rotateX: -37, scale: 0.87, duration: 1,
+        }, 0)
+        .from('.island-backdrop', { scale: 1.28, duration: 1 }, 0)
+        .from('.feature-copy h2', { xPercent: -6, duration: 0.8 }, 0);
+    }, feature);
+    return () => ctx.revert();
+  }, [still]);
   const [peeking, peek] = useState(false);
   const expanded = !compact || peeking;
   const timer = view === 5;
@@ -153,7 +179,7 @@ export default function IslandPreview() {
   const display = clock.map((v) => String(v).padStart(2, '0')).join(':');
 
   return (
-    <div className={'island-study' + (paused ? ' still' : '')}>
+    <div className={'island-study' + (still ? ' still' : '')}>
       <div
         className="island-window"
         ref={pane}
@@ -171,6 +197,7 @@ export default function IslandPreview() {
               onPointerLeave={leave}
             >
               <img
+                key={stage.name}
                 src={stage.image}
                 draggable="false"
                 width="2172"
@@ -263,6 +290,14 @@ export default function IslandPreview() {
           {views.map((v, i) => (
             <button key={v.name} type="button" aria-pressed={i === view} onClick={() => switchView(i)}>
               {v.name}
+              {i === view && !still && (
+                <motion.span
+                  aria-hidden="true"
+                  className="view-track"
+                  layoutId={marker}
+                  transition={{ type: 'spring', stiffness: 480, damping: 39 }}
+                />
+              )}
             </button>
           ))}
         </div>
